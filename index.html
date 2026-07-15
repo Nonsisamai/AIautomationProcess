@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Difúzia naživo — ako difúzne modely generujú z šumu</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --page:#0d0d0d;
+    --surface:#1a1a19;
+    --surface-2:#222221;
+    --ink:#ffffff;
+    --ink-2:#c3c2b7;
+    --muted:#898781;
+    --grid:#2c2c2a;
+    --axis:#383835;
+    --border:rgba(255,255,255,0.10);
+    --accent:#3987e5;      /* séria 1 — ᾱ_t */
+    --accent-2:#d55181;    /* séria 2 — σ_t */
+    --good:#0ca30c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--page);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+  header{padding:56px 0 8px}
+  .eyebrow{color:var(--accent);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  h1{font-size:clamp(28px,4.5vw,44px);line-height:1.12;margin:.35em 0 .3em;font-weight:750;letter-spacing:-.015em}
+  .lede{color:var(--ink-2);font-size:17px;max-width:760px;margin:0 0 8px}
+  h2{font-size:22px;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+  section{margin:44px 0}
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:18px;
+  }
+  /* ---------- 2D demo layout ---------- */
+  .demo{display:grid;grid-template-columns:1fr 300px;gap:16px}
+  @media (max-width:840px){.demo{grid-template-columns:1fr}}
+  .stage{position:relative;background:#141416;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .stage canvas{display:block;width:100%;height:auto}
+  .stage .badge{
+    position:absolute;top:10px;left:10px;font-size:12px;font-weight:600;
+    background:rgba(13,13,13,.72);border:1px solid var(--border);
+    padding:4px 10px;border-radius:999px;color:var(--ink-2);backdrop-filter:blur(4px)
+  }
+  .panel{display:flex;flex-direction:column;gap:14px}
+  .group{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px}
+  .group h3{margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:14px;font-weight:600;color:var(--ink);
+    background:var(--surface-2);border:1px solid var(--border);
+    border-radius:999px;padding:8px 14px;cursor:pointer;transition:background .15s,border-color .15s
+  }
+  button:hover{background:#2b2b2a}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#2a78d6}
+  button.active:not(.primary){border-color:var(--accent);color:var(--accent)}
+  button.primary.active{box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+  button:disabled{opacity:.45;cursor:default}
+  select,input[type=range]{width:100%}
+  select{
+    font:inherit;font-size:14px;color:var(--ink);background:var(--surface);
+    border:1px solid var(--border);border-radius:10px;padding:7px 10px
+  }
+  label.row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--ink-2);margin:6px 0}
+  label.row span.val{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{accent-color:var(--accent);height:22px}
+  input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+  .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+  .tile .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .tile .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+  .timeline{display:flex;align-items:center;gap:12px;margin-top:12px}
+  .timeline .t{font-size:13px;color:var(--ink-2);min-width:96px;font-variant-numeric:tabular-nums;text-align:right}
+  /* ---------- schedule chart ---------- */
+  .chartwrap{position:relative}
+  .legend{display:flex;gap:16px;align-items:center;font-size:13px;color:var(--ink-2);margin:4px 2px 8px}
+  .chip{display:inline-flex;align-items:center;gap:7px}
+  .chip i{width:14px;height:3px;border-radius:2px;display:inline-block}
+  .tooltip{
+    position:absolute;pointer-events:none;display:none;z-index:5;
+    background:#0d0d0dee;border:1px solid var(--border);border-radius:10px;
+    padding:8px 10px;font-size:12.5px;color:var(--ink-2);white-space:nowrap
+  }
+  .tooltip b{color:var(--ink);font-variant-numeric:tabular-nums}
+  /* ---------- steps ---------- */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media (max-width:840px){.steps{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .step .n{
+    width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;
+    background:rgba(57,135,229,.16);color:var(--accent);font-weight:700;font-size:14px;margin-bottom:10px
+  }
+  .step h3{margin:0 0 6px;font-size:15.5px}
+  .step p{margin:0;font-size:13.5px;color:var(--ink-2)}
+  .formula{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--ink);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+    padding:10px 12px;overflow-x:auto;white-space:nowrap;margin-top:10px
+  }
+  .note{border-left:3px solid var(--accent);padding:12px 16px;background:var(--surface);border-radius:0 12px 12px 0;color:var(--ink-2);font-size:14.5px}
+  .note b{color:var(--ink)}
+  /* ---------- image demo ---------- */
+  .imgdemo{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}
+  @media (max-width:720px){.imgdemo{grid-template-columns:1fr}}
+  .imgstage{background:#141416;border:1px solid var(--border);border-radius:14px;padding:14px;display:inline-block}
+  .imgstage canvas{display:block;border-radius:8px;image-rendering:pixelated;width:288px;height:288px;max-width:100%}
+  footer{margin:64px 0 40px;color:var(--muted);font-size:13px;border-top:1px solid var(--border);padding-top:20px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Interaktívna vizualizácia · beží naživo vo vašom prehliadači</div>
+  <h1>Ako difúzny model premení šum na dáta</h1>
+  <p class="lede">
+    Difúzne modely (Stable Diffusion, DALL·E, Midjourney, Sora…) generujú obrázky tak, že sa najprv
+    naučia dáta <b>postupne ničiť šumom</b> — a potom tento proces <b>krok po kroku obrátia</b>.
+    Táto stránka celý proces počíta a kreslí v reálnom čase: žiadne video, každý pixel a každá bodka
+    nižšie je výsledok skutočnej difúznej matematiky (DDPM) bežiacej práve teraz.
+  </p>
+</header>
+
+<!-- ======================= 2D PARTICLE DEMO ======================= -->
+<section>
+  <h2>1 · Difúzia na rozdelení bodov</h2>
+  <p class="sub">Každá bodka je jedna „vzorka dát“. Sleduj, ako dopredný proces tvar rozpustí na šum — a ako ho spätný proces z čistého šumu znova poskladá.</p>
+
+  <div class="card">
+    <div class="demo">
+      <div>
+        <div class="stage">
+          <canvas id="sim" width="720" height="560"></canvas>
+          <div class="badge" id="modeBadge">Spätná difúzia · šum → dáta</div>
+        </div>
+        <div class="timeline">
+          <input type="range" id="scrub" min="0" max="200" value="200" step="1" style="flex:1">
+          <div class="t" id="tLabel">t = 200 / 200</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="group">
+          <h3>Spusti proces</h3>
+          <div class="btnrow">
+            <button class="primary" id="btnReverse">▶ Spätná (generovanie)</button>
+            <button id="btnForward">▶ Dopredná (zašumenie)</button>
+          </div>
+          <div class="btnrow" style="margin-top:8px">
+            <button id="btnPause">⏸ Pauza</button>
+            <button id="btnRestart">↺ Znova</button>
+          </div>
+          <label class="row" style="margin-top:10px"><span>Automatická slučka</span><input type="checkbox" id="loopChk" checked></label>
+        </div>
+
+        <div class="group">
+          <h3>Nastavenia</h3>
+          <label class="row"><span>Cieľový tvar</span></label>
+          <select id="shapeSel">
+            <option value="spiral">Špirála</option>
+            <option value="moons">Dva polmesiace</option>
+            <option value="heart">Srdce</option>
+            <option value="blobs">Zhluky</option>
+          </select>
+          <label class="row" style="margin-top:10px"><span>Plán šumu (schedule)</span></label>
+          <select id="schedSel">
+            <option value="cosine">Kosínusový</option>
+            <option value="linear">Lineárny</option>
+          </select>
+          <label class="row" style="margin-top:10px"><span>Počet krokov T</span><span class="val" id="TVal">200</span></label>
+          <input type="range" id="TSlider" min="50" max="400" step="10" value="200">
+          <label class="row"><span>Rýchlosť</span><span class="val" id="spdVal">1.0×</span></label>
+          <input type="range" id="spdSlider" min="0.25" max="4" step="0.25" value="1">
+          <label class="row"><span>Smerové pole odšumovania</span><input type="checkbox" id="fieldChk"></label>
+          <label class="row"><span>Stopy častíc</span><input type="checkbox" id="trailChk" checked></label>
+        </div>
+
+        <div class="readouts">
+          <div class="tile"><div class="k">krok t</div><div class="v" id="roT">200</div></div>
+          <div class="tile"><div class="k">signál ᾱₜ</div><div class="v" id="roA">0.000</div></div>
+          <div class="tile"><div class="k">šum σₜ</div><div class="v" id="roS">1.000</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SCHEDULE CHART ======================= -->
+<section>
+  <h2>2 · Plán šumu — koľko signálu ostáva v kroku t</h2>
+  <p class="sub">Model nepridáva šum náhodne, ale podľa presného plánu. Zvislá čiara sleduje aktuálny krok animácie hore. Prejdi myšou po grafe pre presné hodnoty.</p>
+  <div class="card chartwrap">
+    <div class="legend">
+      <span class="chip"><i style="background:var(--accent)"></i>ᾱₜ — podiel pôvodného signálu</span>
+      <span class="chip"><i style="background:var(--accent-2)"></i>σₜ = √(1−ᾱₜ) — úroveň šumu</span>
+    </div>
+    <canvas id="schedChart" width="1040" height="230" style="width:100%;height:auto;display:block"></canvas>
+    <div class="tooltip" id="chartTip"></div>
+    <div class="formula">x_t = √(ᾱ_t) · x₀ + √(1 − ᾱ_t) · ε,&nbsp;&nbsp; ε ~ N(0, I)</div>
+  </div>
+</section>
+
+<!-- ======================= 4 STEPS ======================= -->
+<section>
+  <h2>3 · Čo sa vlastne deje</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Dáta</h3><p>Model dostane skutočné príklady — obrázky, zvuk, molekuly… Tu ich zastupuje 2D tvar zložený z bodov.</p></div>
+    <div class="step"><div class="n">2</div><h3>Dopredný proces</h3><p>V T krokoch sa k dátam pridáva gaussovský šum podľa plánu βₜ, až kým z nich nezostane čistý šum N(0, I). Tento smer sa nič neučí — je daný vzorcom.</p></div>
+    <div class="step"><div class="n">3</div><h3>Učenie</h3><p>Neurónová sieť sa učí v každom kroku odhadnúť pridaný šum ε̂(xₜ, t) — ekvivalentne skóre ∇log pₜ(x), teda „ktorým smerom ležia dáta“.</p></div>
+    <div class="step"><div class="n">4</div><h3>Generovanie</h3><p>Začne sa čistým šumom x_T a T-krát sa aplikuje spätný krok: odčíta sa odhadnutý šum a pridá kúsok nového. Výsledkom je nová vzorka.</p></div>
+  </div>
+  <div class="note" style="margin-top:16px">
+    <b>Kde je v tejto ukážke neurónová sieť?</b> Pri malom 2D rozdelení vieme skóre ∇log pₜ(x) spočítať
+    <b>presne</b> (analyticky z bodov cieľového tvaru) — takže spätný proces tu beží s dokonalým „modelom“.
+    Skutočný difúzny model robí úplne to isté, len presné skóre nahrádza neurónovou sieťou natrénovanou
+    na miliardách obrázkov. Dynamika, ktorú sleduješ, je tá istá.
+  </div>
+</section>
+
+<!-- ======================= IMAGE DEMO ======================= -->
+<section>
+  <h2>4 · To isté na obrázku</h2>
+  <p class="sub">Rovnaká matematika, len namiesto 2D bodov je „dátový bod“ obrázok 96×96 (27 648 hodnôt). Dopredný smer obrázok rozpustí na šum; spätný ho z čistého šumu vzorkuje späť — vrátane náhodných odchýlok v každom kroku.</p>
+  <div class="card">
+    <div class="imgdemo">
+      <div class="imgstage"><canvas id="img" width="96" height="96"></canvas></div>
+      <div class="panel">
+        <div class="group">
+          <h3>Ovládanie</h3>
+          <div class="btnrow">
+            <button class="primary" id="imgReverse">▶ Spätná (šum → obrázok)</button>
+            <button id="imgForward">▶ Dopredná (obrázok → šum)</button>
+            <button id="imgPause">⏸</button>
+          </div>
+          <div class="timeline">
+            <input type="range" id="imgScrub" min="0" max="120" value="0" step="1" style="flex:1">
+            <div class="t" id="imgTLabel">t = 0 / 120</div>
+          </div>
+        </div>
+        <p style="font-size:13.5px;color:var(--ink-2);margin:0">
+          Všimni si, že spätný proces najprv „uhádne“ hrubé farby a kompozíciu a detaily doostrí až
+          v posledných krokoch — presne takto vznikajú obrázky v Stable Diffusion. Aj tu beží spätný
+          krok s presným skóre; sieť by ho iba aproximovala.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Difúzia naživo · DDPM (Ho, Jain &amp; Abbeel, 2020) s presným skóre počítaným v prehliadači ·
+  kosínusový plán šumu podľa Nichol &amp; Dhariwal (2021). Celá stránka je jeden HTML súbor bez závislostí.
+</footer>
+
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Difúzia naživo — DDPM v prehliadači
+   Dopredný proces:  x_t = √(1−β_t)·x_{t−1} + √β_t·ε
+   Spätný proces:    x_{t−1} = (x_t − β_t/√(1−ᾱ_t)·ε̂)/√α_t + √β̃_t·z
+   ε̂ je počítané z PRESNÉHO skóre gaussovskej zmesi nad bodmi cieľa.
+   ============================================================ */
+
+/* ---------- náhodné čísla ---------- */
+let gaussSpare = null;
+function randn(){
+  if(gaussSpare !== null){ const v = gaussSpare; gaussSpare = null; return v; }
+  let u = 0, v = 0, s = 0;
+  do { u = Math.random()*2-1; v = Math.random()*2-1; s = u*u+v*v; } while(s >= 1 || s === 0);
+  const m = Math.sqrt(-2*Math.log(s)/s);
+  gaussSpare = v*m;
+  return u*m;
+}
+
+/* ---------- plán šumu ---------- */
+function makeSchedule(T, type){
+  const beta = new Float64Array(T+1);   // beta[1..T]
+  const abar = new Float64Array(T+1);   // abar[0]=1
+  abar[0] = 1;
+  if(type === "linear"){
+    const scale = 1000/T;
+    for(let t=1;t<=T;t++){
+      beta[t] = Math.min(0.999, (1e-4 + (0.02-1e-4)*(t-1)/(T-1)) * scale);
+      abar[t] = abar[t-1]*(1-beta[t]);
+    }
+  } else { // cosine (Nichol & Dhariwal)
+    const s = 0.008;
+    const f = t => Math.cos(((t/T + s)/(1+s)) * Math.PI/2)**2;
+    const f0 = f(0);
+    for(let t=1;t<=T;t++){
+      const ab = f(t)/f0;
+      beta[t] = Math.min(0.999, Math.max(1e-6, 1 - ab/abar[t-1]));
+      abar[t] = abar[t-1]*(1-beta[t]);
+    }
+  }
+  return {T, beta, abar};
+}
+
+/* ---------- cieľové tvary (v „svetových“ súradniciach ~[−1,1]) ---------- */
+function makeShape(name, N){
+  const pts = new Float64Array(N*2);
+  for(let i=0;i<N;i++){
+    let x=0, y=0;
+    if(name === "spiral"){
+      const u = i/N, th = u*3.2*Math.PI;
+      const r = 0.12 + 0.88*u;
+      x = r*Math.cos(th)*0.92; y = r*Math.sin(th)*0.92;
+      x += randn()*0.02; y += randn()*0.02;
+    } else if(name === "moons"){
+      const th = Math.random()*Math.PI;
+      if(i%2===0){ x = Math.cos(th)*0.8 - 0.35; y = Math.sin(th)*0.8 - 0.22; }
+      else       { x = -Math.cos(th)*0.8 + 0.35; y = -Math.sin(th)*0.8 + 0.22; }
+      x += randn()*0.035; y += randn()*0.035;
+    } else if(name === "heart"){
+      const th = Math.random()*2*Math.PI;
+      x = 16*Math.sin(th)**3;
+      y = 13*Math.cos(th) - 5*Math.cos(2*th) - 2*Math.cos(3*th) - Math.cos(4*th);
+      x = x/17*0.95 + randn()*0.02;
+      y = y/17*0.95 + randn()*0.02;
+    } else { // blobs
+      const k = i%5, a = k*2*Math.PI/5 + Math.PI/2;
+      x = Math.cos(a)*0.75 + randn()*0.13;
+      y = Math.sin(a)*0.75 + randn()*0.13;
+    }
+    pts[i*2] = x; pts[i*2+1] = y;
+  }
+  return pts;
+}
+
+/* ---------- presné skóre gaussovskej zmesi ----------
+   p_t(x) = 1/N Σ_i N(x; √ᾱ·y_i, (1−ᾱ)I)
+   ε̂(x,t) = (x − Σ w_i·√ᾱ·y_i) / √(1−ᾱ),  w = softmax(−|x−√ᾱ·y_i|²/2(1−ᾱ)) */
+function epsHat(px, py, data, sqrtAb, v, out){
+  const n = data.length/2;
+  const inv2v = 1/(2*v);
+  let maxLog = -Infinity;
+  for(let i=0;i<n;i++){
+    const dx = px - sqrtAb*data[i*2], dy = py - sqrtAb*data[i*2+1];
+    const lg = -(dx*dx+dy*dy)*inv2v;
+    logBuf[i] = lg;
+    if(lg > maxLog) maxLog = lg;
+  }
+  let sw = 0, mx = 0, my = 0;
+  for(let i=0;i<n;i++){
+    const w = Math.exp(logBuf[i]-maxLog);
+    sw += w;
+    mx += w*data[i*2]; my += w*data[i*2+1];
+  }
+  mx = sqrtAb*mx/sw; my = sqrtAb*my/sw;
+  const inv = 1/Math.sqrt(v);
+  out[0] = (px-mx)*inv; out[1] = (py-my)*inv;
+}
+const logBuf = new Float64Array(512);
+const ehBuf = new Float64Array(2);
+
+/* ============================================================
+   2D SIMULÁCIA
+   ============================================================ */
+const NDATA = 170, NPART = 520;
+const sim = {
+  canvas: document.getElementById("sim"),
+  T: 200,
+  schedType: "cosine",
+  sched: null,
+  shapeName: "spiral",
+  data: null,                 // cieľové body
+  x0: new Float64Array(NPART*2),   // priradené čisté vzorky (pre dopredný smer / scrub)
+  eps0: new Float64Array(NPART*2), // fixný šum pre closed-form scrub
+  p: new Float64Array(NPART*2),    // aktuálne pozície častíc
+  t: 200, dir: -1, playing: true, frac: 0,
+  speed: 1, loop: true, showField: false, trails: true,
+  loopTimer: null,
+};
+const ctx = sim.canvas.getContext("2d");
+
+function worldToScreen(x,y){
+  const w = sim.canvas.width, h = sim.canvas.height;
+  const s = Math.min(w,h)/2.9;
+  return [w/2 + x*s, h/2 - y*s];
+}
+
+function assignX0(){
+  for(let i=0;i<NPART;i++){
+    const j = (Math.random()*NDATA)|0;
+    sim.x0[i*2]   = sim.data[j*2]   + randn()*0.012;
+    sim.x0[i*2+1] = sim.data[j*2+1] + randn()*0.012;
+    sim.eps0[i*2] = randn(); sim.eps0[i*2+1] = randn();
+  }
+}
+
+function rebuild(){
+  sim.sched = makeSchedule(sim.T, sim.schedType);
+  sim.data = makeShape(sim.shapeName, NDATA);
+  assignX0();
+  document.getElementById("scrub").max = sim.T;
+  startReverse();
+  drawSchedChart();
+}
+
+function materializeAt(t){
+  // vzorka z q(x_t | x0) v uzavretom tvare — používa fixný šum, aby scrub bol plynulý
+  const ab = sim.sched.abar[t], sa = Math.sqrt(ab), sn = Math.sqrt(1-ab);
+  for(let i=0;i<NPART*2;i++) sim.p[i] = sa*sim.x0[i] + sn*sim.eps0[i];
+}
+
+function startReverse(){
+  sim.t = sim.T; sim.dir = -1; sim.playing = true; sim.frac = 0;
+  for(let i=0;i<NPART*2;i++) sim.p[i] = randn();
+  clearStage(true);
+  updateBadge();
+}
+function startForward(){
+  sim.t = 0; sim.dir = +1; sim.playing = true; sim.frac = 0;
+  assignX0();
+  for(let i=0;i<NPART*2;i++) sim.p[i] = sim.x0[i];
+  clearStage(true);
+  updateBadge();
+}
+
+function stepForward(){
+  const t = sim.t+1;
+  const b = sim.sched.beta[t], sb = Math.sqrt(b), sa = Math.sqrt(1-b);
+  for(let i=0;i<NPART*2;i++) sim.p[i] = sa*sim.p[i] + sb*randn();
+  sim.t = t;
+}
+
+function stepReverse(){
+  const t = sim.t;
+  const S = sim.sched;
+  const b = S.beta[t], ab = S.abar[t], abPrev = S.abar[t-1];
+  const sqrtAb = Math.sqrt(ab), v = 1-ab;
+  const invSqrtA = 1/Math.sqrt(1-b);
+  const coef = b/Math.sqrt(v);
+  const btilde = t>1 ? b*(1-abPrev)/(1-ab) : 0;
+  const sig = Math.sqrt(btilde);
+  for(let i=0;i<NPART;i++){
+    const px = sim.p[i*2], py = sim.p[i*2+1];
+    epsHat(px, py, sim.data, sqrtAb, v, ehBuf);
+    sim.p[i*2]   = (px - coef*ehBuf[0])*invSqrtA + sig*randn();
+    sim.p[i*2+1] = (py - coef*ehBuf[1])*invSqrtA + sig*randn();
+  }
+  sim.t = t-1;
+}
+
+/* ---------- kreslenie ---------- */
+function clearStage(hard){
+  if(hard || !sim.trails){
+    ctx.fillStyle = "#141416";
+    ctx.fillRect(0,0,sim.canvas.width,sim.canvas.height);
+  } else {
+    ctx.fillStyle = "rgba(20,20,22,0.28)";
+    ctx.fillRect(0,0,sim.canvas.width,sim.canvas.height);
+  }
+}
+
+function drawField(){
+  const S = sim.sched, t = Math.max(1, sim.t);
+  const ab = S.abar[t], sqrtAb = Math.sqrt(ab), v = 1-ab;
+  const cols = 20, rows = 16;
+  ctx.strokeStyle = "rgba(137,135,129,0.55)";
+  ctx.lineWidth = 1;
+  for(let gy=0; gy<rows; gy++){
+    for(let gx=0; gx<cols; gx++){
+      const wx = (gx/(cols-1)*2-1)*1.35, wy = (gy/(rows-1)*2-1)*1.35;
+      epsHat(wx, wy, sim.data, sqrtAb, v, ehBuf);
+      // smer K dátam = −ε̂
+      const mag = Math.hypot(ehBuf[0], ehBuf[1]);
+      if(mag < 1e-9) continue;
+      const L = 0.085*Math.tanh(mag);
+      const dx = -ehBuf[0]/mag*L, dy = -ehBuf[1]/mag*L;
+      const [x1,y1] = worldToScreen(wx,wy), [x2,y2] = worldToScreen(wx+dx,wy+dy);
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x2,y2,1.3,0,7); ctx.fillStyle="rgba(137,135,129,0.55)"; ctx.fill();
+    }
+  }
+}
+
+function drawParticles(){
+  const S = sim.sched;
+  const prog = 1 - S.abar[sim.t]; // 0 = čisté dáta, 1 = čistý šum
+  // farba: pri dátach aqua-modrá, pri šume tlmená sivomodrá
+  const r = Math.round(57 + prog*60), g = Math.round(160 - prog*55), b = Math.round(229 - prog*60);
+  ctx.fillStyle = `rgba(${r},${g},${b},0.9)`;
+  for(let i=0;i<NPART;i++){
+    const [x,y] = worldToScreen(sim.p[i*2], sim.p[i*2+1]);
+    ctx.beginPath(); ctx.arc(x,y,2.4,0,7); ctx.fill();
+  }
+}
+
+function drawGhost(){
+  // slabá silueta cieľa, aby bolo vidno, kam spätný proces smeruje
+  ctx.fillStyle = "rgba(255,255,255,0.07)";
+  for(let i=0;i<NDATA;i++){
+    const [x,y] = worldToScreen(sim.data[i*2], sim.data[i*2+1]);
+    ctx.beginPath(); ctx.arc(x,y,2.2,0,7); ctx.fill();
+  }
+}
+
+function updateBadge(){
+  document.getElementById("modeBadge").textContent =
+    sim.dir < 0 ? "Spätná difúzia · šum → dáta" : "Dopredná difúzia · dáta → šum";
+  document.getElementById("btnReverse").classList.toggle("active", sim.dir<0);
+  document.getElementById("btnForward").classList.toggle("active", sim.dir>0);
+}
+
+function updateReadouts(){
+  const ab = sim.sched.abar[sim.t];
+  document.getElementById("tLabel").textContent = `t = ${sim.t} / ${sim.T}`;
+  document.getElementById("roT").textContent = sim.t;
+  document.getElementById("roA").textContent = ab.toFixed(3);
+  document.getElementById("roS").textContent = Math.sqrt(1-ab).toFixed(3);
+  const scrub = document.getElementById("scrub");
+  if(!scrubbing) scrub.value = sim.t;
+}
+
+/* ---------- hlavná slučka ---------- */
+let lastFrame = performance.now();
+function frame(now){
+  const dt = Math.min(50, now-lastFrame); lastFrame = now;
+  if(sim.playing){
+    // plná trajektória ~9 s pri rýchlosti 1×
+    sim.frac += sim.speed * sim.T * dt/9000;
+    let steps = Math.floor(sim.frac);
+    sim.frac -= steps;
+    while(steps-- > 0){
+      if(sim.dir > 0 && sim.t < sim.T) stepForward();
+      else if(sim.dir < 0 && sim.t > 0) stepReverse();
+      else { onRunEnd(); break; }
+    }
+    if((sim.dir>0 && sim.t>=sim.T) || (sim.dir<0 && sim.t<=0)) onRunEnd();
+  }
+  clearStage(false);
+  if(sim.dir < 0) drawGhost();
+  if(sim.showField) drawField();
+  drawParticles();
+  updateReadouts();
+  drawSchedMarker();
+  requestAnimationFrame(frame);
+}
+
+function onRunEnd(){
+  if(!sim.playing) return;
+  sim.playing = false;
+  if(sim.loop && !sim.loopTimer){
+    sim.loopTimer = setTimeout(()=>{
+      sim.loopTimer = null;
+      if(sim.dir < 0) startReverse(); else startForward();
+    }, 1400);
+  }
+}
+
+/* ---------- ovládanie ---------- */
+let scrubbing = false;
+document.getElementById("btnReverse").onclick = ()=>{ cancelLoopTimer(); startReverse(); };
+document.getElementById("btnForward").onclick = ()=>{ cancelLoopTimer(); startForward(); };
+document.getElementById("btnPause").onclick = function(){
+  sim.playing = !sim.playing; cancelLoopTimer();
+  this.textContent = sim.playing ? "⏸ Pauza" : "▶ Pokračuj";
+};
+document.getElementById("btnRestart").onclick = ()=>{ cancelLoopTimer(); if(sim.dir<0) startReverse(); else startForward(); };
+document.getElementById("loopChk").onchange = e => sim.loop = e.target.checked;
+document.getElementById("shapeSel").onchange = e => { sim.shapeName = e.target.value; cancelLoopTimer(); rebuild(); };
+document.getElementById("schedSel").onchange = e => { sim.schedType = e.target.value; cancelLoopTimer(); rebuild(); };
+document.getElementById("TSlider").oninput = e => {
+  sim.T = +e.target.value;
+  document.getElementById("TVal").textContent = sim.T;
+  document.getElementById("imgScrub");
+  cancelLoopTimer(); rebuild();
+};
+document.getElementById("spdSlider").oninput = e => {
+  sim.speed = +e.target.value;
+  document.getElementById("spdVal").textContent = sim.speed.toFixed(2).replace(/\.?0+$/,"")+"×";
+};
+document.getElementById("fieldChk").onchange = e => sim.showField = e.target.checked;
+document.getElementById("trailChk").onchange = e => { sim.trails = e.target.checked; clearStage(true); };
+const scrubEl = document.getElementById("scrub");
+scrubEl.addEventListener("input", e=>{
+  scrubbing = true; cancelLoopTimer();
+  sim.playing = false;
+  sim.t = +e.target.value;
+  materializeAt(sim.t);
+  clearStage(true);
+});
+scrubEl.addEventListener("change", ()=>{ scrubbing = false; });
+function cancelLoopTimer(){ if(sim.loopTimer){ clearTimeout(sim.loopTimer); sim.loopTimer=null; } }
+
+/* ============================================================
+   GRAF PLÁNU ŠUMU
+   ============================================================ */
+const chart = document.getElementById("schedChart");
+const cctx = chart.getContext("2d");
+const chartPad = {l:46, r:16, t:14, b:30};
+let chartGeom = null;
+
+function drawSchedChart(){
+  const W = chart.width, H = chart.height;
+  cctx.clearRect(0,0,W,H);
+  const pl = chartPad.l, pr = W-chartPad.r, pt = chartPad.t, pb = H-chartPad.b;
+  chartGeom = {pl,pr,pt,pb};
+  // mriežka
+  cctx.strokeStyle = "#2c2c2a"; cctx.lineWidth = 1;
+  cctx.fillStyle = "#898781"; cctx.font = "12px system-ui, sans-serif";
+  cctx.textAlign = "right"; cctx.textBaseline = "middle";
+  for(let v=0; v<=1.0001; v+=0.25){
+    const y = pb - v*(pb-pt);
+    cctx.beginPath(); cctx.moveTo(pl,y); cctx.lineTo(pr,y); cctx.stroke();
+    cctx.fillText(v.toFixed(2), pl-8, y);
+  }
+  // os x
+  cctx.strokeStyle = "#383835";
+  cctx.beginPath(); cctx.moveTo(pl,pb); cctx.lineTo(pr,pb); cctx.stroke();
+  cctx.textAlign = "center"; cctx.textBaseline = "top";
+  for(let k=0;k<=4;k++){
+    const t = Math.round(sim.T*k/4);
+    const x = pl + (t/sim.T)*(pr-pl);
+    cctx.fillText(String(t), x, pb+7);
+  }
+  // čiary
+  const line = (getV, color)=>{
+    cctx.strokeStyle = color; cctx.lineWidth = 2; cctx.beginPath();
+    for(let t=0;t<=sim.T;t++){
+      const x = pl + (t/sim.T)*(pr-pl);
+      const y = pb - getV(t)*(pb-pt);
+      t===0 ? cctx.moveTo(x,y) : cctx.lineTo(x,y);
+    }
+    cctx.stroke();
+  };
+  line(t=>sim.sched.abar[t], "#3987e5");
+  line(t=>Math.sqrt(1-sim.sched.abar[t]), "#d55181");
+  // priame popisky
+  cctx.textAlign = "left"; cctx.textBaseline = "middle";
+  cctx.fillStyle = "#3987e5"; cctx.fillText("ᾱₜ", pl+8, pt+10);
+  cctx.fillStyle = "#d55181"; cctx.fillText("σₜ", pr-24, pt+10);
+}
+
+function drawSchedMarker(){
+  if(!chartGeom) return;
+  drawSchedChart();
+  const {pl,pr,pt,pb} = chartGeom;
+  const x = pl + (sim.t/sim.T)*(pr-pl);
+  cctx.strokeStyle = "rgba(255,255,255,0.45)";
+  cctx.setLineDash([4,4]);
+  cctx.beginPath(); cctx.moveTo(x,pt); cctx.lineTo(x,pb); cctx.stroke();
+  cctx.setLineDash([]);
+}
+
+const tip = document.getElementById("chartTip");
+chart.addEventListener("mousemove", e=>{
+  if(!chartGeom) return;
+  const r = chart.getBoundingClientRect();
+  const sx = (e.clientX - r.left) * (chart.width/r.width);
+  const {pl,pr} = chartGeom;
+  if(sx < pl || sx > pr){ tip.style.display="none"; return; }
+  const t = Math.round((sx-pl)/(pr-pl)*sim.T);
+  const ab = sim.sched.abar[t];
+  tip.innerHTML = `t = <b>${t}</b> &nbsp; ᾱₜ = <b>${ab.toFixed(3)}</b> &nbsp; σₜ = <b>${Math.sqrt(1-ab).toFixed(3)}</b>`;
+  tip.style.display = "block";
+  const wrapR = chart.parentElement.getBoundingClientRect();
+  tip.style.left = Math.min(e.clientX - wrapR.left + 14, wrapR.width-190) + "px";
+  tip.style.top  = (e.clientY - wrapR.top - 40) + "px";
+});
+chart.addEventListener("mouseleave", ()=> tip.style.display="none");
+
+/* ============================================================
+   OBRÁZKOVÁ DIFÚZIA (96×96, 3 kanály)
+   ============================================================ */
+const IW = 96, IH = 96, IC = 3, IN = IW*IH*IC;
+const imgCanvas = document.getElementById("img");
+const ictx = imgCanvas.getContext("2d");
+const imgSched = makeSchedule(120, "cosine");
+const im = {
+  x0: new Float32Array(IN),
+  x:  new Float32Array(IN),
+  t: 0, dir: 0, playing: false, frac: 0,
+};
+const imgData = ictx.createImageData(IW, IH);
+
+function paintSourceImage(){
+  // procedurálna scéna: západ slnka nad horami — nakreslená kódom, žiadne externé súbory
+  const off = document.createElement("canvas");
+  off.width = IW; off.height = IH;
+  const o = off.getContext("2d");
+  const sky = o.createLinearGradient(0,0,0,IH);
+  sky.addColorStop(0, "#1b2f6e");
+  sky.addColorStop(0.55, "#e2703a");
+  sky.addColorStop(0.72, "#f7b733");
+  o.fillStyle = sky; o.fillRect(0,0,IW,IH);
+  // slnko
+  const g = o.createRadialGradient(IW*0.62, IH*0.52, 2, IW*0.62, IH*0.52, 22);
+  g.addColorStop(0, "#fff3c0"); g.addColorStop(0.5, "#ffd166"); g.addColorStop(1, "rgba(255,209,102,0)");
+  o.fillStyle = g; o.beginPath(); o.arc(IW*0.62, IH*0.52, 22, 0, 7); o.fill();
+  o.fillStyle = "#ffe9a8"; o.beginPath(); o.arc(IW*0.62, IH*0.52, 9, 0, 7); o.fill();
+  // hory
+  o.fillStyle = "#3c2a52";
+  o.beginPath(); o.moveTo(0,72); o.lineTo(22,46); o.lineTo(44,70); o.lineTo(66,50); o.lineTo(96,74); o.lineTo(96,96); o.lineTo(0,96); o.fill();
+  o.fillStyle = "#241a38";
+  o.beginPath(); o.moveTo(0,84); o.lineTo(30,62); o.lineTo(58,84); o.lineTo(80,66); o.lineTo(96,82); o.lineTo(96,96); o.lineTo(0,96); o.fill();
+  // hviezdy hore
+  o.fillStyle = "rgba(255,255,255,0.9)";
+  const stars = [[8,6],[20,12],[34,5],[52,9],[70,4],[86,10],[12,20],[44,16],[78,18],[62,24],[28,26],[90,28]];
+  for(const [sx,sy] of stars) o.fillRect(sx,sy,1,1);
+  const d = o.getImageData(0,0,IW,IH).data;
+  for(let i=0;i<IW*IH;i++){
+    im.x0[i*3]   = d[i*4]/127.5 - 1;
+    im.x0[i*3+1] = d[i*4+1]/127.5 - 1;
+    im.x0[i*3+2] = d[i*4+2]/127.5 - 1;
+  }
+  im.x.set(im.x0); im.t = 0;
+  renderImg();
+}
+
+function renderImg(){
+  const d = imgData.data;
+  for(let i=0;i<IW*IH;i++){
+    d[i*4]   = Math.max(0, Math.min(255, (im.x[i*3]  +1)*127.5));
+    d[i*4+1] = Math.max(0, Math.min(255, (im.x[i*3+1]+1)*127.5));
+    d[i*4+2] = Math.max(0, Math.min(255, (im.x[i*3+2]+1)*127.5));
+    d[i*4+3] = 255;
+  }
+  ictx.putImageData(imgData, 0, 0);
+  document.getElementById("imgTLabel").textContent = `t = ${im.t} / ${imgSched.T}`;
+  if(!imgScrubbing) document.getElementById("imgScrub").value = im.t;
+}
+
+function imgStepForward(){
+  const t = im.t+1, b = imgSched.beta[t], sb = Math.sqrt(b), sa = Math.sqrt(1-b);
+  for(let i=0;i<IN;i++) im.x[i] = sa*im.x[i] + sb*randn();
+  im.t = t;
+}
+function imgStepReverse(){
+  const t = im.t, S = imgSched;
+  const b = S.beta[t], ab = S.abar[t], sqrtAb = Math.sqrt(ab), v = 1-ab;
+  const invSqrtA = 1/Math.sqrt(1-b), coef = b/Math.sqrt(v), invSv = 1/Math.sqrt(v);
+  const btilde = t>1 ? b*(1-S.abar[t-1])/(1-ab) : 0;
+  const sig = Math.sqrt(btilde);
+  for(let i=0;i<IN;i++){
+    const eh = (im.x[i] - sqrtAb*im.x0[i]) * invSv; // presné ε̂ (jednobodové dáta)
+    im.x[i] = (im.x[i] - coef*eh)*invSqrtA + sig*randn();
+  }
+  im.t = t-1;
+}
+function imgMaterialize(t){
+  const ab = imgSched.abar[t], sa = Math.sqrt(ab), sn = Math.sqrt(1-ab);
+  for(let i=0;i<IN;i++) im.x[i] = sa*im.x0[i] + sn*randn();
+  im.t = t;
+}
+
+let imgLast = performance.now(), imgScrubbing = false;
+function imgFrame(now){
+  const dt = Math.min(50, now-imgLast); imgLast = now;
+  if(im.playing){
+    im.frac += imgSched.T * dt/8000;
+    let steps = Math.floor(im.frac); im.frac -= steps;
+    while(steps-- > 0){
+      if(im.dir > 0 && im.t < imgSched.T) imgStepForward();
+      else if(im.dir < 0 && im.t > 0) imgStepReverse();
+      else { im.playing = false; break; }
+    }
+    if((im.dir>0 && im.t>=imgSched.T) || (im.dir<0 && im.t<=0)) im.playing = false;
+    renderImg();
+  }
+  requestAnimationFrame(imgFrame);
+}
+
+document.getElementById("imgForward").onclick = ()=>{
+  if(im.t === 0) im.x.set(im.x0);
+  im.dir = 1; im.playing = true;
+};
+document.getElementById("imgReverse").onclick = ()=>{
+  if(im.t < imgSched.T){ for(let i=0;i<IN;i++) im.x[i] = randn(); im.t = imgSched.T; }
+  im.dir = -1; im.playing = true;
+};
+document.getElementById("imgPause").onclick = ()=>{ im.playing = !im.playing; };
+const imgScrubEl = document.getElementById("imgScrub");
+imgScrubEl.max = imgSched.T;
+imgScrubEl.addEventListener("input", e=>{
+  imgScrubbing = true; im.playing = false;
+  imgMaterialize(+e.target.value);
+  renderImg();
+});
+imgScrubEl.addEventListener("change", ()=>{ imgScrubbing = false; });
+
+/* ---------- štart ---------- */
+rebuild();
+paintSourceImage();
+requestAnimationFrame(frame);
+requestAnimationFrame(imgFrame);
+</script>
+</body>
+</html>
