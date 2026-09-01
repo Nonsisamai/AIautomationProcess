@@ -26,6 +26,18 @@ v sekcii *Objektdaten a referencia*.
 Hodnoty appky boli overené proti pôvodnému zošitu: pre všetkých 43 doterajších
 meraní vychádza **Widerstand aj Temperatur na 6 desatinných miest identicky**.
 
+## Jazyky 🇸🇰 🇬🇧 🇩🇪
+
+Celá appka je v **slovenčine, angličtine a nemčine** — prepína sa vlajkou v hlavičke.
+Pri prvom otvorení si jazyk vyberie podľa nastavenia prehliadača, potom si pamätá tvoju voľbu.
+
+Prekladá sa naozaj všetko vrátane hlášok, názvov stĺpcov aj popisov grafov. Mení sa
+aj formát čísel a dátumov (`43,7 °C` v SK/DE, `43.7 °C` v EN) a oddeľovač v CSV.
+
+> **Vygenerovaný `.xlsx` je ale vždy nemecký** — *Spannung, Strom, Widerstand,
+> Temperatur, Enddruck, Dauer Heizen*. Hotový protokol je nemecký dokument
+> a musí zostať rovnaký bez ohľadu na to, v akom jazyku ho niekto vypĺňal.
+
 ## Čo appka vie
 
 - **Zápis merania** — päť polí, hneď vidíš dopočítaný odpor, teplotu, dobu ohrevu a gradient.
@@ -36,6 +48,7 @@ meraní vychádza **Widerstand aj Temperatur na 6 desatinných miest identicky**
   formátmi buniek a **živými vzorcami**.
 - **Prepojenie so súborom na sieti** — appka prepíše `.xlsx` priamo na sieťovom disku
   pri každej zmene (viď nižšie).
+- **Tri jazyky** — slovenčina, angličtina, nemčina; prepínač s vlajkami v hlavičke.
 - CSV export, JSON záloha, tlačová podoba protokolu, svetlý aj tmavý režim.
 - Dáta sa priebežne ukladajú v prehliadači, takže sa nič nestratí pri zatvorení okna.
 

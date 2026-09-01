@@ -85,6 +85,15 @@
   .brand{display:flex;flex-direction:column;gap:1px;margin-right:auto}
   .brand .t{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
   .brand .s{font-size:12.5px;color:var(--text-muted)}
+  .langs{display:flex;gap:3px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px}
+  .lang{
+    display:flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+    background:transparent;border:1px solid transparent;font-size:11.5px;font-weight:650;
+    color:var(--text-muted);letter-spacing:.03em;cursor:pointer
+  }
+  .lang svg{width:19px;height:13px;border-radius:2px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  .lang:hover{background:var(--surface-1);color:var(--text-secondary)}
+  .lang[aria-pressed="true"]{background:var(--surface-1);border-color:var(--border-strong);color:var(--text-primary)}
   .statuspill{
     display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;
     background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:5px 12px;color:var(--text-secondary)
@@ -101,6 +110,9 @@
     .statuspill{font-size:11.5px;padding:4px 9px}
     #saveNow{padding:7px 11px;font-size:13px}
     #themeBtn{display:none}
+    .lang span{display:none}
+    .lang{padding:3px 5px}
+    .langs{order:3}
     .wrap{padding:0 14px 56px}
     section{margin:22px 0}
     .card{padding:14px;border-radius:12px}
@@ -262,81 +274,90 @@
 <header class="top">
   <div class="top-inner">
     <div class="brand">
-      <span class="t">Vakuumprotokoll — Trocknung</span>
+      <span class="t" data-i18n="brand.title">Vakuumprotokoll — sušenie</span>
       <span class="s" id="brandSub">HV Module Coil_1</span>
     </div>
-    <span class="statuspill" id="syncPill"><span class="dot"></span><span id="syncText">Súbor nie je prepojený</span></span>
-    <button id="saveNow" class="primary">Uložiť do Excelu</button>
-    <button id="themeBtn" title="Svetlý / tmavý režim">◐</button>
+
+    <div class="langs" role="group" id="langs" data-i18n-label="lang.group">
+      <button class="lang" type="button" data-lang="sk" title="Slovensky">
+        <svg viewBox="0 0 54 36" aria-hidden="true"><rect width="54" height="36" fill="#ee1c25"/><rect width="54" height="24" fill="#0b4ea2"/><rect width="54" height="12" fill="#fff"/><path d="M11 9h15v11c0 5.5-7.5 8.5-7.5 8.5S11 25.5 11 20z" fill="#ee1c25" stroke="#fff" stroke-width="1.7"/><path d="M18.5 11.5v13M15 15h7M13.7 18.7h9.6" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg><span>SK</span>
+      </button>
+      <button class="lang" type="button" data-lang="en" title="English">
+        <svg viewBox="0 0 60 36" aria-hidden="true"><rect width="60" height="36" fill="#012169"/><path d="M0 0l60 36M60 0L0 36" stroke="#fff" stroke-width="7"/><path d="M0 0l60 36M60 0L0 36" stroke="#c8102e" stroke-width="4"/><path d="M30 0v36M0 18h60" stroke="#fff" stroke-width="12"/><path d="M30 0v36M0 18h60" stroke="#c8102e" stroke-width="7"/></svg><span>EN</span>
+      </button>
+      <button class="lang" type="button" data-lang="de" title="Deutsch">
+        <svg viewBox="0 0 60 36" aria-hidden="true"><rect width="60" height="12" fill="#000"/><rect y="12" width="60" height="12" fill="#dd0000"/><rect y="24" width="60" height="12" fill="#ffce00"/></svg><span>DE</span>
+      </button>
+    </div>
+
+    <span class="statuspill" id="syncPill"><span class="dot"></span><span id="syncText"></span></span>
+    <button id="saveNow" class="primary" data-i18n="btn.saveExcel">Uložiť do Excelu</button>
+    <button id="themeBtn" data-i18n-title="btn.theme">◐</button>
   </div>
 </header>
 
 <div class="wrap">
 
-  <h1>Vakuumprotokoll — High Voltage Variable Reactor Module Coil_1</h1>
-  <p class="lede">
-    Zapisuješ len <b>dátum, čas merania, napätie, prúd a Enddruck</b>. Odpor, teplotu vinutia,
-    dobu ohrevu aj gradient dopočíta appka rovnakými vzorcami, aké sú v Exceli — a tie isté vzorce
-    zapíše aj do vygenerovaného <code>.xlsx</code>, takže sa v Exceli naďalej prepočítavajú samé.
-  </p>
+  <h1 id="pageTitle">Vakuumprotokoll</h1>
+  <p class="lede" data-i18n-html="intro"></p>
 
   <!-- ============ NOVÉ MERANIE ============ -->
   <section>
-    <h2>Nové meranie</h2>
-    <p class="sub">Vyplň päť polí a stlač <b>Pridať meranie</b>. Zvyšok vidíš hneď dole.</p>
+    <h2 data-i18n="new.h">Nové meranie</h2>
+    <p class="sub" data-i18n-html="new.sub"></p>
     <div class="card">
       <div class="fields c5">
         <div class="f">
-          <label for="inDate">Dátum <span class="de">· Datum</span></label>
+          <label for="inDate" data-i18n-html="f.date"></label>
           <input type="date" id="inDate">
         </div>
         <div class="f">
-          <label for="inTime">Čas merania <span class="de">· Beginn Heizen</span></label>
+          <label for="inTime" data-i18n-html="f.time"></label>
           <input type="time" id="inTime" step="60">
         </div>
         <div class="f">
-          <label for="inU">Napätie <span class="de">· Spannung [V]</span></label>
+          <label for="inU" data-i18n-html="f.u"></label>
           <input type="number" id="inU" step="0.1" inputmode="decimal" placeholder="95.3">
         </div>
         <div class="f">
-          <label for="inI">Prúd <span class="de">· Strom [A]</span></label>
+          <label for="inI" data-i18n-html="f.i"></label>
           <input type="number" id="inI" step="0.1" inputmode="decimal" placeholder="34.1">
         </div>
         <div class="f">
-          <label for="inP">Enddruck <span class="de">· [mbar]</span></label>
+          <label for="inP" data-i18n-html="f.p"></label>
           <input type="number" id="inP" step="0.1" inputmode="decimal" placeholder="8">
         </div>
       </div>
 
       <div class="tiles" id="preview">
         <div class="tile">
-          <div class="k">Widerstand</div>
+          <div class="k" data-i18n="col.r">Widerstand</div>
           <div class="v" id="pvR">—</div>
           <div class="f">= U / I</div>
         </div>
         <div class="tile">
-          <div class="k">Temperatur</div>
+          <div class="k" data-i18n="col.t">Temperatur</div>
           <div class="v" id="pvT">—</div>
           <div class="f">= T₀ + ((R/R₀ − 1) / α)</div>
         </div>
         <div class="tile">
-          <div class="k">Dauer Heizen</div>
+          <div class="k" data-i18n="col.d">Dauer Heizen</div>
           <div class="v" id="pvD">—</div>
-          <div class="f">= čas − začiatok bloku</div>
+          <div class="f" data-i18n="tile.durFormula"></div>
         </div>
         <div class="tile">
-          <div class="k">Gradient (skutočný)</div>
+          <div class="k" data-i18n="tile.gradActual"></div>
           <div class="v" id="pvG">—</div>
           <div class="f">= ΔT / Δt</div>
         </div>
       </div>
 
       <div class="btnrow" style="margin-top:16px">
-        <button class="primary" id="addBtn">Pridať meranie</button>
-        <button id="nowBtn">Teraz</button>
+        <button class="primary" id="addBtn" data-i18n="btn.add">Pridať meranie</button>
+        <button id="nowBtn" data-i18n="btn.now">Teraz</button>
         <span class="spacer"></span>
         <label class="hint" style="display:flex;align-items:center;gap:7px;cursor:pointer">
-          <input type="checkbox" id="newBlock" style="width:auto"> začať nový blok (nové sušenie v ten istý deň)
+          <input type="checkbox" id="newBlock" style="width:auto"> <span data-i18n="new.block"></span>
         </label>
       </div>
     </div>
@@ -344,21 +365,21 @@
 
   <!-- ============ PROTOKOL ============ -->
   <section>
-    <h2>Protokol</h2>
-    <p class="sub">Hodnoty v bielych poliach sa dajú kedykoľvek prepísať — sivé stĺpce sa prepočítajú samy.</p>
+    <h2 data-i18n="prot.h">Protokol</h2>
+    <p class="sub" data-i18n="prot.sub"></p>
     <div class="tablewrap">
       <table id="tbl">
         <thead>
           <tr>
-            <th>Datum</th>
-            <th>Beginn<span class="u">Heizen</span></th>
-            <th>Dauer<span class="u">Heizen</span></th>
-            <th>Spannung<span class="u">V</span></th>
-            <th>Strom<span class="u">A</span></th>
-            <th>Widerstand<span class="u">Ohm</span></th>
-            <th>Temperatur<span class="u">°C</span></th>
-            <th>Enddruck<span class="u">mbar</span></th>
-            <th>Gradient<span class="u">K/min</span></th>
+            <th data-i18n="col.date">Datum</th>
+            <th data-i18n-html="col.start"></th>
+            <th data-i18n-html="col.dur"></th>
+            <th data-i18n-html="col.volt"></th>
+            <th data-i18n-html="col.curr"></th>
+            <th data-i18n-html="col.res"></th>
+            <th data-i18n-html="col.temp"></th>
+            <th data-i18n-html="col.press"></th>
+            <th data-i18n-html="col.grad"></th>
             <th class="noprint"></th>
           </tr>
         </thead>
@@ -366,10 +387,10 @@
       </table>
     </div>
     <div class="btnrow noprint" style="margin-top:12px">
-      <button id="printBtn">Tlačiť protokol</button>
-      <button id="csvBtn">Export CSV</button>
-      <button id="jsonBtn">Záloha JSON</button>
-      <button id="importBtn">Obnoviť zo zálohy</button>
+      <button id="printBtn" data-i18n="btn.print">Tlačiť protokol</button>
+      <button id="csvBtn" data-i18n="btn.csv">Export CSV</button>
+      <button id="jsonBtn" data-i18n="btn.json">Záloha JSON</button>
+      <button id="importBtn" data-i18n="btn.restore">Obnoviť zo zálohy</button>
       <span class="spacer"></span>
       <span class="hint" id="rowCount"></span>
     </div>
@@ -377,18 +398,18 @@
 
   <!-- ============ GRAFY ============ -->
   <section>
-    <h2>Priebeh sušenia</h2>
-    <p class="sub">Vyber blok merania — os X je doba ohrevu (Dauer Heizen) v minútach.</p>
+    <h2 data-i18n="chart.h">Priebeh sušenia</h2>
+    <p class="sub" data-i18n="chart.sub"></p>
     <div class="filters" id="blockChips"></div>
     <div class="chartgrid">
       <div class="chartcard">
-        <p class="chart-title">Teplota vinutia</p>
-        <p class="chart-sub">°C, dopočítaná z odporu</p>
+        <p class="chart-title" data-i18n="chart.tTitle"></p>
+        <p class="chart-sub" data-i18n="chart.tSub"></p>
         <div id="chartT"></div>
         <div class="tip" id="tipT"></div>
       </div>
       <div class="chartcard">
-        <p class="chart-title">Enddruck</p>
+        <p class="chart-title" data-i18n="chart.pTitle"></p>
         <p class="chart-sub">mbar</p>
         <div id="chartP"></div>
         <div class="tip" id="tipP"></div>
@@ -398,10 +419,11 @@
 
   <!-- ============ EXCEL / SIEŤ ============ -->
   <section class="noprint">
-    <h2>Excel na sieťovom disku</h2>
-    <p class="sub">Prepoj appku priamo so súborom na domácej sieti — pri každej zmene ho prepíše.</p>
+    <h2 data-i18n="sync.h">Excel na sieťovom disku</h2>
+    <p class="sub" data-i18n="sync.sub"></p>
+
     <div class="card" id="serverCard" hidden>
-      <h3>Server v domácej sieti</h3>
+      <h3 data-i18n="srv.h">Server v domácej sieti</h3>
       <div class="syncrow">
         <div class="pathbox" id="serverPath">—</div>
       </div>
@@ -410,109 +432,103 @@
       <div id="tokenRow" hidden style="margin-top:12px">
         <div class="fields c2">
           <div class="f">
-            <label for="tokenIn">Heslo na zápis</label>
+            <label for="tokenIn" data-i18n="srv.token"></label>
             <input type="password" id="tokenIn" autocomplete="current-password">
           </div>
           <div class="f" style="justify-content:flex-end">
-            <button class="primary" id="tokenBtn">Potvrdiť heslo</button>
+            <button class="primary" id="tokenBtn" data-i18n="srv.tokenBtn"></button>
           </div>
         </div>
       </div>
 
       <div class="banner" id="conflictRow" hidden>
-        <span>⚠ <b>Medzitým zapísalo iné zariadenie.</b> Ktorá verzia platí?</span>
+        <span data-i18n-html="srv.conflict"></span>
         <span class="spacer"></span>
-        <button id="takeServer">Načítať verziu zo servera</button>
-        <button id="takeMine">Prepísať mojou verziou</button>
+        <button id="takeServer" data-i18n="srv.takeServer"></button>
+        <button id="takeMine" data-i18n="srv.takeMine"></button>
       </div>
     </div>
 
     <div class="card" id="fsCard">
-      <h3>Prepojený súbor</h3>
+      <h3 data-i18n="fs.h">Prepojený súbor</h3>
       <div class="syncrow">
-        <div class="pathbox" id="linkedPath">— žiadny súbor nie je prepojený —</div>
-        <button class="primary" id="linkBtn">Prepojiť súbor…</button>
-        <button id="unlinkBtn">Odpojiť</button>
+        <div class="pathbox" id="linkedPath">—</div>
+        <button class="primary" id="linkBtn"></button>
+        <button id="unlinkBtn" data-i18n="fs.unlink"></button>
       </div>
       <div class="btnrow" style="margin-top:12px">
         <label class="hint" style="display:flex;align-items:center;gap:7px;cursor:pointer">
-          <input type="checkbox" id="autoSave" style="width:auto" checked> automaticky prepísať súbor pri každej zmene
+          <input type="checkbox" id="autoSave" style="width:auto" checked> <span data-i18n="fs.auto"></span>
         </label>
         <span class="spacer"></span>
         <span class="hint" id="fsHint"></span>
       </div>
 
       <details class="help">
-        <summary>Ako to prepojiť so sieťovým diskom (Windows)</summary>
+        <summary data-i18n="fs.helpH"></summary>
         <ol>
-          <li>V Prieskumníkovi si sieťový priečinok pripoj ako disk: <b>Tento počítač → Pripojiť sieťovú jednotku</b>, zadaj napr. <code>\\NAS\Protokoly</code> a zvoľ písmeno, napr. <code>Z:</code>.</li>
-          <li>Tu klikni na <b>Prepojiť súbor…</b>, prejdi na <code>Z:\…</code> a vyber (alebo vytvor) cieľový <code>.xlsx</code>.</li>
-          <li>Prehliadač si raz vypýta povolenie na zápis — potvrď <b>Uložiť zmeny</b>. Od tej chvíle sa súbor na sieti prepisuje pri každej zmene.</li>
-          <li>Po zatvorení prehliadača si prepojenie appka pamätá; pri ďalšom otvorení stačí jedno kliknutie na <b>Obnoviť prístup</b>.</li>
+          <li data-i18n-html="fs.help1"></li>
+          <li data-i18n-html="fs.help2"></li>
+          <li data-i18n-html="fs.help3"></li>
+          <li data-i18n-html="fs.help4"></li>
         </ol>
-        <p class="hint" style="margin:10px 0 0">Priame prepojenie funguje v prehliadačoch Chrome a Edge. Vo Firefoxe a Safari appka súbor stiahne — nižšie je pripravený dávkový súbor, ktorý ho skopíruje na sieťovú cestu.</p>
+        <p class="hint" style="margin:10px 0 0" data-i18n="fs.help5"></p>
       </details>
     </div>
 
     <div class="card">
-      <h3>Náhradná cesta (UNC / mapovaný disk)</h3>
+      <h3 data-i18n="unc.h"></h3>
       <div class="fields c2">
         <div class="f">
-          <label for="uncPath">Sieťová cesta k priečinku</label>
+          <label for="uncPath" data-i18n="unc.path"></label>
           <input type="text" id="uncPath" placeholder="\\NAS\Protokoly\Trocknung" spellcheck="false">
         </div>
         <div class="f">
-          <label for="fileName">Názov súboru</label>
+          <label for="fileName" data-i18n="unc.name"></label>
           <input type="text" id="fileName" spellcheck="false">
         </div>
       </div>
       <div class="btnrow" style="margin-top:12px">
-        <button id="copyPath">Kopírovať celú cestu</button>
-        <button id="batBtn">Stiahnuť kopírovací .bat</button>
-        <span class="hint">Stiahne súbor do <i>Downloads</i> a <code>.bat</code> ho prekopíruje na sieťovú cestu.</span>
+        <button id="copyPath" data-i18n="unc.copy"></button>
+        <button id="batBtn" data-i18n="unc.bat"></button>
+        <span class="hint" data-i18n-html="unc.hint"></span>
       </div>
     </div>
   </section>
 
   <!-- ============ NASTAVENIA ============ -->
   <section class="noprint">
-    <h2>Objektdaten a referencia</h2>
-    <p class="sub">Hlavička protokolu a referenčné hodnoty <i>Daten Start</i>, z ktorých sa počíta teplota.</p>
+    <h2 data-i18n="set.h"></h2>
+    <p class="sub" data-i18n-html="set.sub"></p>
     <div class="card">
-      <h3>Objektdaten</h3>
+      <h3 data-i18n="set.objH">Objektdaten</h3>
       <div class="fields c4">
-        <div class="f"><label for="mAuftrag">Auftrag</label><input type="text" id="mAuftrag"></div>
-        <div class="f"><label for="mTeo">Trocknung TEO</label><input type="text" id="mTeo"></div>
-        <div class="f" style="grid-column:span 2"><label for="mObjekt">Objekt</label><input type="text" id="mObjekt"></div>
-        <div class="f" style="grid-column:span 2"><label for="mKunde">Kunde</label><input type="text" id="mKunde"></div>
+        <div class="f"><label for="mAuftrag" data-i18n="set.auftrag"></label><input type="text" id="mAuftrag"></div>
+        <div class="f"><label for="mTeo" data-i18n="set.teo"></label><input type="text" id="mTeo"></div>
+        <div class="f" style="grid-column:span 2"><label for="mObjekt" data-i18n="set.objekt"></label><input type="text" id="mObjekt"></div>
+        <div class="f" style="grid-column:span 2"><label for="mKunde" data-i18n="set.kunde"></label><input type="text" id="mKunde"></div>
       </div>
     </div>
     <div class="card">
-      <h3>Daten Start — referencia pre výpočet teploty</h3>
+      <h3 data-i18n="set.refH"></h3>
       <div class="fields c5">
-        <div class="f"><label for="rU">Spannung [V]</label><input type="number" id="rU" step="0.1"></div>
-        <div class="f"><label for="rI">Strom [A]</label><input type="number" id="rI" step="0.1"></div>
-        <div class="f"><label for="rR">Widerstand [Ohm]</label><input type="text" id="rR" readonly></div>
-        <div class="f"><label for="rT">Temperatur [°C]</label><input type="number" id="rT" step="0.1"></div>
-        <div class="f"><label for="rA">α [1/K]</label><input type="number" id="rA" step="0.00001"></div>
+        <div class="f"><label for="rU" data-i18n="set.refU"></label><input type="number" id="rU" step="0.1"></div>
+        <div class="f"><label for="rI" data-i18n="set.refI"></label><input type="number" id="rI" step="0.1"></div>
+        <div class="f"><label for="rR" data-i18n="set.refR"></label><input type="text" id="rR" readonly></div>
+        <div class="f"><label for="rT" data-i18n="set.refT"></label><input type="number" id="rT" step="0.1"></div>
+        <div class="f"><label for="rA" data-i18n="set.refA"></label><input type="number" id="rA" step="0.00001"></div>
       </div>
-      <p class="hint" style="margin:12px 0 0">
-        Teplota sa počíta ako <code>T = T₀ + ((R / R₀ − 1) / α)</code>, kde <code>R₀ = U₀ / I₀</code> je odpor
-        pri referenčnej teplote <code>T₀</code>. α = 0,00393 je teplotný súčiniteľ odporu medi.
-      </p>
+      <p class="hint" style="margin:12px 0 0" data-i18n-html="set.refNote"></p>
       <div class="btnrow" style="margin-top:14px">
-        <div class="f" style="max-width:220px">
-          <label for="gradDefault">Gradient K/min (zapisovaný do Excelu)</label>
+        <div class="f" style="max-width:250px">
+          <label for="gradDefault" data-i18n="set.grad"></label>
           <input type="number" id="gradDefault" step="0.001">
         </div>
       </div>
     </div>
   </section>
 
-  <footer>
-    Vakuumprotokoll · HV Module Coil_1 · dáta sú uložené v tomto prehliadači a v prepojenom
-    <code>.xlsx</code> na sieti. Vzorce zodpovedajú pôvodnému protokolu.
-  </footer>
+  <footer data-i18n-html="footer"></footer>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -520,6 +536,387 @@
 
 <script>
 "use strict";
+
+/* =====================================================================
+   0. JAZYKY — slovenčina / angličtina / nemčina
+   Nemecké názvy stĺpcov ostávajú v Exceli vždy: hotový protokol je nemecký.
+   ===================================================================== */
+
+const LANGS = {
+
+sk:{ _locale:"sk-SK", _csvSep:";", _decComma:true,
+  "doc.title":"Vakuumprotokoll — HV Module Coil_1",
+  "brand.title":"Vakuumprotokoll — sušenie",
+  "lang.group":"Jazyk",
+  "page.title":"Vakuumprotokoll — {o}",
+  "btn.saveExcel":"Uložiť do Excelu",
+  "btn.theme":"Svetlý / tmavý režim",
+  "intro":"Zapisuješ len <b>dátum, čas merania, napätie, prúd a Enddruck</b>. Odpor, teplotu vinutia, dobu ohrevu aj gradient dopočíta appka rovnakými vzorcami, aké sú v Exceli — a tie isté vzorce zapíše aj do vygenerovaného <code>.xlsx</code>, takže sa v Exceli naďalej prepočítavajú samé.",
+
+  "new.h":"Nové meranie",
+  "new.sub":"Vyplň päť polí a stlač <b>Pridať meranie</b>. Zvyšok vidíš hneď dole.",
+  "new.block":"začať nový blok (nové sušenie v ten istý deň)",
+  "f.date":"Dátum <span class='de'>· Datum</span>",
+  "f.time":"Čas merania <span class='de'>· Beginn Heizen</span>",
+  "f.u":"Napätie <span class='de'>· Spannung [V]</span>",
+  "f.i":"Prúd <span class='de'>· Strom [A]</span>",
+  "f.p":"Koncový tlak <span class='de'>· Enddruck [mbar]</span>",
+  "col.r":"Odpor", "col.t":"Teplota", "col.d":"Doba ohrevu",
+  "tile.durFormula":"= čas − začiatok bloku",
+  "tile.gradActual":"Gradient (skutočný)",
+  "btn.add":"Pridať meranie", "btn.now":"Teraz",
+
+  "prot.h":"Protokol",
+  "prot.sub":"Hodnoty v bielych poliach sa dajú kedykoľvek prepísať — sivé stĺpce sa prepočítajú samy.",
+  "col.date":"Dátum",
+  "col.start":"Začiatok<span class='u'>ohrevu</span>",
+  "col.dur":"Doba<span class='u'>ohrevu</span>",
+  "col.volt":"Napätie<span class='u'>V</span>",
+  "col.curr":"Prúd<span class='u'>A</span>",
+  "col.res":"Odpor<span class='u'>Ohm</span>",
+  "col.temp":"Teplota<span class='u'>°C</span>",
+  "col.press":"Koncový tlak<span class='u'>mbar</span>",
+  "col.grad":"Gradient<span class='u'>K/min</span>",
+  "btn.print":"Tlačiť protokol", "btn.csv":"Export CSV",
+  "btn.json":"Záloha JSON", "btn.restore":"Obnoviť zo zálohy",
+  "tbl.empty":"Zatiaľ žiadne meranie — pridaj prvé hore.",
+  "tbl.delete":"Zmazať riadok",
+  "tbl.blockMeta":"{n} {mer} · ohrev {d} h · max {t} °C",
+  "tbl.count":"{n} {mer} v {b} {blok}",
+  "_p.meranie":["meranie","merania","meraní"],
+  "_p.blok":["bloku","blokoch","blokoch"],
+
+  "chart.h":"Priebeh sušenia",
+  "chart.sub":"Vyber blok merania — os X je doba ohrevu v minútach.",
+  "chart.tTitle":"Teplota vinutia", "chart.tSub":"°C, dopočítaná z odporu",
+  "chart.pTitle":"Koncový tlak (Enddruck)",
+  "chart.x":"Doba ohrevu [min]",
+  "chart.empty":"Žiadne dáta pre tento blok",
+  "chart.tip":"{time} · {d} h ohrevu",
+  "chart.aria":"{y} v čase", "t.badBackup":"neplatná záloha",
+
+  "sync.h":"Excel na sieťovom disku",
+  "sync.sub":"Prepoj appku priamo so súborom na domácej sieti — pri každej zmene ho prepíše.",
+  "srv.h":"Server v domácej sieti",
+  "srv.info":"Protokol je spoločný pre všetky zariadenia v sieti. Každá zmena sa hneď zapíše do súboru vyššie.",
+  "srv.infoToken":"Server chce heslo na zápis. Bez neho protokol len čítaš.",
+  "srv.token":"Heslo na zápis", "srv.tokenBtn":"Potvrdiť heslo",
+  "srv.conflict":"⚠ <b>Medzitým zapísalo iné zariadenie.</b> Ktorá verzia platí?",
+  "srv.takeServer":"Načítať verziu zo servera", "srv.takeMine":"Prepísať mojou verziou",
+
+  "fs.h":"Prepojený súbor",
+  "fs.noFile":"— žiadny súbor nie je prepojený —",
+  "fs.waiting":"{n}  (čaká na povolenie zápisu)",
+  "fs.link":"Prepojiť súbor…", "fs.relink":"Obnoviť prístup", "fs.change":"Zmeniť súbor…",
+  "fs.unlink":"Odpojiť",
+  "fs.auto":"automaticky prepísať súbor pri každej zmene",
+  "fs.unsupported":"Tento prehliadač priame prepojenie nepodporuje — použi Chrome/Edge alebo náhradnú cestu nižšie.",
+  "fs.helpH":"Ako to prepojiť so sieťovým diskom (Windows)",
+  "fs.help1":"V Prieskumníkovi si sieťový priečinok pripoj ako disk: <b>Tento počítač → Pripojiť sieťovú jednotku</b>, zadaj napr. <code>\\\\NAS\\Protokoly</code> a zvoľ písmeno, napr. <code>Z:</code>.",
+  "fs.help2":"Tu klikni na <b>Prepojiť súbor…</b>, prejdi na <code>Z:\\…</code> a vyber (alebo vytvor) cieľový <code>.xlsx</code>.",
+  "fs.help3":"Prehliadač si raz vypýta povolenie na zápis — potvrď <b>Uložiť zmeny</b>. Od tej chvíle sa súbor na sieti prepisuje pri každej zmene.",
+  "fs.help4":"Po zatvorení prehliadača si prepojenie appka pamätá; pri ďalšom otvorení stačí jedno kliknutie na <b>Obnoviť prístup</b>.",
+  "fs.help5":"Priame prepojenie funguje v prehliadačoch Chrome a Edge. Vo Firefoxe a Safari appka súbor stiahne — nižšie je pripravený dávkový súbor, ktorý ho skopíruje na sieťovú cestu.",
+
+  "unc.h":"Náhradná cesta (UNC / mapovaný disk)",
+  "unc.path":"Sieťová cesta k priečinku", "unc.name":"Názov súboru",
+  "unc.copy":"Kopírovať celú cestu", "unc.bat":"Stiahnuť kopírovací .bat",
+  "unc.hint":"Stiahne súbor do <i>Downloads</i> a <code>.bat</code> ho prekopíruje na sieťovú cestu.",
+
+  "set.h":"Objektdaten a referencia",
+  "set.sub":"Hlavička protokolu a referenčné hodnoty <i>Daten Start</i>, z ktorých sa počíta teplota.",
+  "set.objH":"Objektdaten — hlavička protokolu",
+  "set.auftrag":"Zákazka · Auftrag", "set.teo":"Sušenie TEO · Trocknung TEO",
+  "set.objekt":"Objekt", "set.kunde":"Zákazník · Kunde",
+  "set.refH":"Daten Start — referencia pre výpočet teploty",
+  "set.refU":"Napätie [V]", "set.refI":"Prúd [A]", "set.refR":"Odpor [Ohm]",
+  "set.refT":"Teplota [°C]", "set.refA":"α [1/K]",
+  "set.refNote":"Teplota sa počíta ako <code>T = T₀ + ((R / R₀ − 1) / α)</code>, kde <code>R₀ = U₀ / I₀</code> je odpor pri referenčnej teplote <code>T₀</code>. α = 0,00393 je teplotný súčiniteľ odporu medi.",
+  "set.grad":"Gradient K/min (zapisovaný do Excelu)",
+  "footer":"Vakuumprotokoll · HV Module Coil_1 · vzorce aj hlavička vygenerovaného <code>.xlsx</code> sú vždy nemecké — hotový protokol je nemecký dokument.",
+
+  "pill.notLinked":"Súbor nie je prepojený", "pill.needPerm":"Potrebné povolenie",
+  "pill.linked":"Prepojené: {n}", "pill.saved":"Uložené {t}", "pill.writeFail":"Zápis zlyhal",
+  "pill.saving":"Ukladá sa…", "pill.wrote":"Zapísané {t}", "pill.conflict":"Konflikt so serverom",
+  "pill.needToken":"Chýba heslo na zápis", "pill.srvAskToken":"Server chce heslo",
+  "pill.srvDown":"Server neodpovedá",
+  "pill.srvDownLocal":"Server neodpovedá — dáta sú zatiaľ uložené v prehliadači",
+  "pill.srvOn":"Server: {n}",
+
+  "t.added":"Meranie pridané", "t.deleted":"Riadok zmazaný",
+  "t.needDateTime":"Doplň dátum a čas merania", "t.needUI":"Doplň napätie a prúd",
+  "t.zeroI":"Prúd nemôže byť nula", "t.pathCopied":"Cesta skopírovaná",
+  "t.restored":"Záloha obnovená", "t.loadFail":"Nepodarilo sa načítať: {e}",
+  "t.needUnc":"Najprv doplň sieťovú cestu", "t.downloaded":"Excel stiahnutý",
+  "t.wroteTo":"Zapísané do {n}", "t.wroteNet":"Zapísané na sieťový disk",
+  "t.unlinked":"Súbor odpojený", "t.linkFail":"Prepojenie zlyhalo: {e}",
+  "t.writeFail":"Zápis na sieť zlyhal: {e}", "t.tokenOk":"Heslo prijaté",
+  "t.tokenBad":"Heslo neplatí", "t.fromServer":"Načítaná verzia zo servera",
+  "t.fromOther":"Načítané zmeny z iného zariadenia"
+},
+
+en:{ _locale:"en-GB", _csvSep:",", _decComma:false,
+  "doc.title":"Vacuum protocol — HV Module Coil_1",
+  "brand.title":"Vakuumprotokoll — drying",
+  "lang.group":"Language",
+  "page.title":"Vakuumprotokoll — {o}",
+  "btn.saveExcel":"Save to Excel",
+  "btn.theme":"Light / dark mode",
+  "intro":"You enter only the <b>date, measurement time, voltage, current and final pressure</b>. Resistance, winding temperature, heating time and gradient are derived with the same formulas the workbook uses — and those formulas are written into the generated <code>.xlsx</code> too, so Excel keeps recalculating them.",
+
+  "new.h":"New measurement",
+  "new.sub":"Fill in five fields and press <b>Add measurement</b>. The rest appears right below.",
+  "new.block":"start a new block (another drying run on the same day)",
+  "f.date":"Date <span class='de'>· Datum</span>",
+  "f.time":"Measurement time <span class='de'>· Beginn Heizen</span>",
+  "f.u":"Voltage <span class='de'>· Spannung [V]</span>",
+  "f.i":"Current <span class='de'>· Strom [A]</span>",
+  "f.p":"Final pressure <span class='de'>· Enddruck [mbar]</span>",
+  "col.r":"Resistance", "col.t":"Temperature", "col.d":"Heating time",
+  "tile.durFormula":"= time − start of block",
+  "tile.gradActual":"Gradient (actual)",
+  "btn.add":"Add measurement", "btn.now":"Now",
+
+  "prot.h":"Protocol",
+  "prot.sub":"Anything in a white field can be corrected at any time — the grey columns recalculate themselves.",
+  "col.date":"Date",
+  "col.start":"Heating<span class='u'>start</span>",
+  "col.dur":"Heating<span class='u'>time</span>",
+  "col.volt":"Voltage<span class='u'>V</span>",
+  "col.curr":"Current<span class='u'>A</span>",
+  "col.res":"Resistance<span class='u'>Ohm</span>",
+  "col.temp":"Temperature<span class='u'>°C</span>",
+  "col.press":"Final pressure<span class='u'>mbar</span>",
+  "col.grad":"Gradient<span class='u'>K/min</span>",
+  "btn.print":"Print protocol", "btn.csv":"Export CSV",
+  "btn.json":"JSON backup", "btn.restore":"Restore backup",
+  "tbl.empty":"No measurements yet — add the first one above.",
+  "tbl.delete":"Delete row",
+  "tbl.blockMeta":"{n} {mer} · heating {d} h · max {t} °C",
+  "tbl.count":"{n} {mer} in {b} {blok}",
+  "_p.meranie":["measurement","measurements","measurements"],
+  "_p.blok":["block","blocks","blocks"],
+
+  "chart.h":"Drying curve",
+  "chart.sub":"Pick a block — the X axis is heating time in minutes.",
+  "chart.tTitle":"Winding temperature", "chart.tSub":"°C, derived from resistance",
+  "chart.pTitle":"Final pressure (Enddruck)",
+  "chart.x":"Heating time [min]",
+  "chart.empty":"No data for this block",
+  "chart.tip":"{time} · {d} h of heating",
+  "chart.aria":"{y} over time", "t.badBackup":"not a valid backup",
+
+  "sync.h":"Excel on the network drive",
+  "sync.sub":"Link the app straight to the file on your home network — every change rewrites it.",
+  "srv.h":"Server on the home network",
+  "srv.info":"The protocol is shared by every device on the network. Each change is written to the file above immediately.",
+  "srv.infoToken":"The server requires a password for writing. Without it you can only read.",
+  "srv.token":"Write password", "srv.tokenBtn":"Confirm password",
+  "srv.conflict":"⚠ <b>Another device wrote in the meantime.</b> Which version wins?",
+  "srv.takeServer":"Load the server's version", "srv.takeMine":"Overwrite with mine",
+
+  "fs.h":"Linked file",
+  "fs.noFile":"— no file linked —",
+  "fs.waiting":"{n}  (waiting for write permission)",
+  "fs.link":"Link a file…", "fs.relink":"Restore access", "fs.change":"Change file…",
+  "fs.unlink":"Unlink",
+  "fs.auto":"rewrite the file automatically on every change",
+  "fs.unsupported":"This browser does not support direct linking — use Chrome/Edge, or the fallback path below.",
+  "fs.helpH":"How to link it to a network drive (Windows)",
+  "fs.help1":"In Explorer, map the network folder as a drive: <b>This PC → Map network drive</b>, enter e.g. <code>\\\\NAS\\Protokoly</code> and pick a letter such as <code>Z:</code>.",
+  "fs.help2":"Here, click <b>Link a file…</b>, go to <code>Z:\\…</code> and pick (or create) the target <code>.xlsx</code>.",
+  "fs.help3":"The browser asks for write permission once — confirm <b>Save changes</b>. From then on the file on the network is rewritten on every change.",
+  "fs.help4":"The link survives closing the browser; next time one click on <b>Restore access</b> is enough.",
+  "fs.help5":"Direct linking works in Chrome and Edge. In Firefox and Safari the app downloads the file instead — below you can generate a batch file that copies it to the network path.",
+
+  "unc.h":"Fallback path (UNC / mapped drive)",
+  "unc.path":"Network path to the folder", "unc.name":"File name",
+  "unc.copy":"Copy the full path", "unc.bat":"Download copy .bat",
+  "unc.hint":"The file lands in <i>Downloads</i> and the <code>.bat</code> copies it to the network path.",
+
+  "set.h":"Object data and reference",
+  "set.sub":"The protocol header and the <i>Daten Start</i> reference values the temperature is computed from.",
+  "set.objH":"Objektdaten — protocol header",
+  "set.auftrag":"Order · Auftrag", "set.teo":"Drying TEO · Trocknung TEO",
+  "set.objekt":"Object · Objekt", "set.kunde":"Customer · Kunde",
+  "set.refH":"Daten Start — reference for the temperature",
+  "set.refU":"Voltage [V]", "set.refI":"Current [A]", "set.refR":"Resistance [Ohm]",
+  "set.refT":"Temperature [°C]", "set.refA":"α [1/K]",
+  "set.refNote":"Temperature is computed as <code>T = T₀ + ((R / R₀ − 1) / α)</code>, where <code>R₀ = U₀ / I₀</code> is the resistance at the reference temperature <code>T₀</code>. α = 0.00393 is the temperature coefficient of copper.",
+  "set.grad":"Gradient K/min (written into Excel)",
+  "footer":"Vakuumprotokoll · HV Module Coil_1 · the formulas and the header of the generated <code>.xlsx</code> are always German — the finished protocol is a German document.",
+
+  "pill.notLinked":"No file linked", "pill.needPerm":"Permission needed",
+  "pill.linked":"Linked: {n}", "pill.saved":"Saved {t}", "pill.writeFail":"Write failed",
+  "pill.saving":"Saving…", "pill.wrote":"Written {t}", "pill.conflict":"Conflict with the server",
+  "pill.needToken":"Write password missing", "pill.srvAskToken":"Server wants a password",
+  "pill.srvDown":"Server not responding",
+  "pill.srvDownLocal":"Server not responding — data is kept in the browser for now",
+  "pill.srvOn":"Server: {n}",
+
+  "t.added":"Measurement added", "t.deleted":"Row deleted",
+  "t.needDateTime":"Enter the date and time", "t.needUI":"Enter voltage and current",
+  "t.zeroI":"Current cannot be zero", "t.pathCopied":"Path copied",
+  "t.restored":"Backup restored", "t.loadFail":"Could not load: {e}",
+  "t.needUnc":"Fill in the network path first", "t.downloaded":"Excel downloaded",
+  "t.wroteTo":"Written to {n}", "t.wroteNet":"Written to the network drive",
+  "t.unlinked":"File unlinked", "t.linkFail":"Linking failed: {e}",
+  "t.writeFail":"Writing to the network failed: {e}", "t.tokenOk":"Password accepted",
+  "t.tokenBad":"Password rejected", "t.fromServer":"Loaded the server's version",
+  "t.fromOther":"Loaded changes from another device"
+},
+
+de:{ _locale:"de-DE", _csvSep:";", _decComma:true,
+  "doc.title":"Vakuumprotokoll — HV Module Coil_1",
+  "brand.title":"Vakuumprotokoll — Trocknung",
+  "lang.group":"Sprache",
+  "page.title":"Vakuumprotokoll — {o}",
+  "btn.saveExcel":"In Excel speichern",
+  "btn.theme":"Heller / dunkler Modus",
+  "intro":"Eingetragen werden nur <b>Datum, Uhrzeit, Spannung, Strom und Enddruck</b>. Widerstand, Wicklungstemperatur, Dauer Heizen und Gradient rechnet die App mit denselben Formeln wie die Excel-Datei — und schreibt dieselben Formeln auch in die erzeugte <code>.xlsx</code>, sodass Excel weiterhin selbst nachrechnet.",
+
+  "new.h":"Neue Messung",
+  "new.sub":"Fünf Felder ausfüllen und <b>Messung hinzufügen</b> drücken. Der Rest steht sofort darunter.",
+  "new.block":"neuen Block beginnen (weitere Trocknung am selben Tag)",
+  "f.date":"Datum",
+  "f.time":"Beginn Heizen",
+  "f.u":"Spannung <span class='de'>[V]</span>",
+  "f.i":"Strom <span class='de'>[A]</span>",
+  "f.p":"Enddruck <span class='de'>[mbar]</span>",
+  "col.r":"Widerstand", "col.t":"Temperatur", "col.d":"Dauer Heizen",
+  "tile.durFormula":"= Uhrzeit − Blockbeginn",
+  "tile.gradActual":"Gradient (tatsächlich)",
+  "btn.add":"Messung hinzufügen", "btn.now":"Jetzt",
+
+  "prot.h":"Protokoll",
+  "prot.sub":"Werte in den weißen Feldern lassen sich jederzeit ändern — die grauen Spalten rechnen sich selbst neu.",
+  "col.date":"Datum",
+  "col.start":"Beginn<span class='u'>Heizen</span>",
+  "col.dur":"Dauer<span class='u'>Heizen</span>",
+  "col.volt":"Spannung<span class='u'>V</span>",
+  "col.curr":"Strom<span class='u'>A</span>",
+  "col.res":"Widerstand<span class='u'>Ohm</span>",
+  "col.temp":"Temperatur<span class='u'>°C</span>",
+  "col.press":"Enddruck<span class='u'>mbar</span>",
+  "col.grad":"Gradient<span class='u'>K/min</span>",
+  "btn.print":"Protokoll drucken", "btn.csv":"CSV exportieren",
+  "btn.json":"JSON-Sicherung", "btn.restore":"Sicherung laden",
+  "tbl.empty":"Noch keine Messung — die erste oben eintragen.",
+  "tbl.delete":"Zeile löschen",
+  "tbl.blockMeta":"{n} {mer} · Heizen {d} h · max {t} °C",
+  "tbl.count":"{n} {mer} in {b} {blok}",
+  "_p.meranie":["Messung","Messungen","Messungen"],
+  "_p.blok":["Block","Blöcken","Blöcken"],
+
+  "chart.h":"Verlauf der Trocknung",
+  "chart.sub":"Block wählen — die X-Achse ist die Dauer Heizen in Minuten.",
+  "chart.tTitle":"Wicklungstemperatur", "chart.tSub":"°C, aus dem Widerstand berechnet",
+  "chart.pTitle":"Enddruck",
+  "chart.x":"Dauer Heizen [min]",
+  "chart.empty":"Keine Daten für diesen Block",
+  "chart.tip":"{time} · {d} h Heizen",
+  "chart.aria":"{y} über die Zeit", "t.badBackup":"keine gültige Sicherung",
+
+  "sync.h":"Excel auf dem Netzlaufwerk",
+  "sync.sub":"Die App direkt mit der Datei im Heimnetz verbinden — jede Änderung schreibt sie neu.",
+  "srv.h":"Server im Heimnetz",
+  "srv.info":"Das Protokoll ist für alle Geräte im Netz gemeinsam. Jede Änderung wird sofort in die Datei oben geschrieben.",
+  "srv.infoToken":"Der Server verlangt ein Passwort zum Schreiben. Ohne es kannst du nur lesen.",
+  "srv.token":"Passwort zum Schreiben", "srv.tokenBtn":"Passwort bestätigen",
+  "srv.conflict":"⚠ <b>Inzwischen hat ein anderes Gerät geschrieben.</b> Welche Version gilt?",
+  "srv.takeServer":"Version vom Server laden", "srv.takeMine":"Mit meiner überschreiben",
+
+  "fs.h":"Verbundene Datei",
+  "fs.noFile":"— keine Datei verbunden —",
+  "fs.waiting":"{n}  (wartet auf Schreibrecht)",
+  "fs.link":"Datei verbinden…", "fs.relink":"Zugriff erneuern", "fs.change":"Datei wechseln…",
+  "fs.unlink":"Trennen",
+  "fs.auto":"Datei bei jeder Änderung automatisch neu schreiben",
+  "fs.unsupported":"Dieser Browser unterstützt die direkte Verbindung nicht — Chrome/Edge verwenden oder den Ersatzweg unten.",
+  "fs.helpH":"So verbindest du es mit dem Netzlaufwerk (Windows)",
+  "fs.help1":"Im Explorer den Netzwerkordner als Laufwerk einbinden: <b>Dieser PC → Netzlaufwerk verbinden</b>, z. B. <code>\\\\NAS\\Protokoly</code> eingeben und einen Buchstaben wählen, etwa <code>Z:</code>.",
+  "fs.help2":"Hier auf <b>Datei verbinden…</b> klicken, nach <code>Z:\\…</code> wechseln und die Ziel-<code>.xlsx</code> wählen (oder anlegen).",
+  "fs.help3":"Der Browser fragt einmal nach dem Schreibrecht — mit <b>Änderungen speichern</b> bestätigen. Ab dann wird die Datei im Netz bei jeder Änderung neu geschrieben.",
+  "fs.help4":"Die Verbindung überlebt das Schließen des Browsers; beim nächsten Mal genügt ein Klick auf <b>Zugriff erneuern</b>.",
+  "fs.help5":"Die direkte Verbindung funktioniert in Chrome und Edge. In Firefox und Safari lädt die App die Datei herunter — unten lässt sich eine Batch-Datei erzeugen, die sie auf den Netzpfad kopiert.",
+
+  "unc.h":"Ersatzweg (UNC / verbundenes Laufwerk)",
+  "unc.path":"Netzwerkpfad zum Ordner", "unc.name":"Dateiname",
+  "unc.copy":"Ganzen Pfad kopieren", "unc.bat":"Kopier-.bat herunterladen",
+  "unc.hint":"Die Datei landet in <i>Downloads</i> und die <code>.bat</code> kopiert sie auf den Netzpfad.",
+
+  "set.h":"Objektdaten und Referenz",
+  "set.sub":"Der Protokollkopf und die Referenzwerte <i>Daten Start</i>, aus denen die Temperatur berechnet wird.",
+  "set.objH":"Objektdaten — Protokollkopf",
+  "set.auftrag":"Auftrag", "set.teo":"Trocknung TEO",
+  "set.objekt":"Objekt", "set.kunde":"Kunde",
+  "set.refH":"Daten Start — Referenz für die Temperatur",
+  "set.refU":"Spannung [V]", "set.refI":"Strom [A]", "set.refR":"Widerstand [Ohm]",
+  "set.refT":"Temperatur [°C]", "set.refA":"α [1/K]",
+  "set.refNote":"Die Temperatur wird als <code>T = T₀ + ((R / R₀ − 1) / α)</code> berechnet, wobei <code>R₀ = U₀ / I₀</code> der Widerstand bei der Referenztemperatur <code>T₀</code> ist. α = 0,00393 ist der Temperaturkoeffizient von Kupfer.",
+  "set.grad":"Gradient K/min (wird in Excel geschrieben)",
+  "footer":"Vakuumprotokoll · HV Module Coil_1 · Formeln und Kopf der erzeugten <code>.xlsx</code> sind immer deutsch — das fertige Protokoll ist ein deutsches Dokument.",
+
+  "pill.notLinked":"Keine Datei verbunden", "pill.needPerm":"Berechtigung nötig",
+  "pill.linked":"Verbunden: {n}", "pill.saved":"Gespeichert {t}", "pill.writeFail":"Schreiben fehlgeschlagen",
+  "pill.saving":"Wird gespeichert…", "pill.wrote":"Geschrieben {t}", "pill.conflict":"Konflikt mit dem Server",
+  "pill.needToken":"Passwort zum Schreiben fehlt", "pill.srvAskToken":"Server verlangt ein Passwort",
+  "pill.srvDown":"Server antwortet nicht",
+  "pill.srvDownLocal":"Server antwortet nicht — die Daten liegen vorerst im Browser",
+  "pill.srvOn":"Server: {n}",
+
+  "t.added":"Messung hinzugefügt", "t.deleted":"Zeile gelöscht",
+  "t.needDateTime":"Datum und Uhrzeit eintragen", "t.needUI":"Spannung und Strom eintragen",
+  "t.zeroI":"Strom darf nicht null sein", "t.pathCopied":"Pfad kopiert",
+  "t.restored":"Sicherung geladen", "t.loadFail":"Konnte nicht geladen werden: {e}",
+  "t.needUnc":"Zuerst den Netzwerkpfad eintragen", "t.downloaded":"Excel heruntergeladen",
+  "t.wroteTo":"Geschrieben nach {n}", "t.wroteNet":"Auf das Netzlaufwerk geschrieben",
+  "t.unlinked":"Datei getrennt", "t.linkFail":"Verbinden fehlgeschlagen: {e}",
+  "t.writeFail":"Schreiben ins Netz fehlgeschlagen: {e}", "t.tokenOk":"Passwort akzeptiert",
+  "t.tokenBad":"Passwort ungültig", "t.fromServer":"Version vom Server geladen",
+  "t.fromOther":"Änderungen von einem anderen Gerät geladen"
+}
+
+};
+
+let LANG = "sk";
+
+/** Preklad s dosadením {premenných}. */
+function t(key, vars){
+  let s = (LANGS[LANG] && LANGS[LANG][key]) ?? LANGS.sk[key] ?? key;
+  if (vars) for (const k in vars) s = s.replaceAll("{" + k + "}", vars[k]);
+  return s;
+}
+
+/** Množné číslo: slovenčina má tri tvary (1 / 2-4 / 5+). */
+function plural(n, key){
+  const forms = LANGS[LANG]["_p." + key] || LANGS.sk["_p." + key];
+  if (LANG === "sk") return forms[n === 1 ? 0 : (n >= 2 && n <= 4) ? 1 : 2];
+  return forms[n === 1 ? 0 : 2];
+}
+
+const locale = () => LANGS[LANG]._locale;
+
+function setLang(code, rerender){
+  LANG = LANGS[code] ? code : "sk";
+  try{ localStorage.setItem("hv-coil1-lang", LANG); }catch(e){}
+  document.documentElement.lang = LANG;
+  document.title = t("doc.title");
+
+  for (const el of document.querySelectorAll("[data-i18n]"))
+    el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll("[data-i18n-html]"))
+    el.innerHTML = t(el.dataset.i18nHtml);
+  for (const el of document.querySelectorAll("[data-i18n-title]"))
+    el.title = t(el.dataset.i18nTitle);
+  for (const el of document.querySelectorAll("[data-i18n-label]"))
+    el.setAttribute("aria-label", t(el.dataset.i18nLabel));
+
+  for (const b of document.querySelectorAll(".lang"))
+    b.setAttribute("aria-pressed", String(b.dataset.lang === LANG));
+
+  if (rerender){ fillSettings(); renderAll(); updateSyncUI(); updateServerUI(); }
+}
 
 /* =====================================================================
    1. STAV
@@ -589,15 +986,15 @@ function fmtDur(mins){
   const a = Math.abs(Math.round(mins));
   return s + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
 }
-const fmt = (v, d = 2) => isNum(v) ? v.toFixed(d).replace(".", ",") : "—";
-
-/** slovenské množné číslo: 1 meranie · 2-4 merania · 5+ meraní */
-const plural = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4) ? few : many;
+const fmt = (v, d = 2) => isNum(v)
+  ? v.toLocaleString(locale(), { minimumFractionDigits:d, maximumFractionDigits:d })
+  : "—";
 
 function fmtDate(iso){
   if (!iso) return "—";
-  const [y, m, d] = iso.split("-");
-  return `${+d}. ${+m}. ${y}`;
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(locale(),
+    { day:"numeric", month:"numeric", year:"numeric" });
 }
 
 /**
@@ -654,7 +1051,7 @@ function renderTable(){
   tb.innerHTML = "";
 
   if (!blocks.length){
-    tb.innerHTML = `<tr><td colspan="10" class="empty">Zatiaľ žiadne meranie — pridaj prvé hore.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="10" class="empty">${t("tbl.empty")}</td></tr>`;
     $("#rowCount").textContent = "";
     return;
   }
@@ -665,8 +1062,11 @@ function renderTable(){
     head.className = "blockhead";
     head.innerHTML =
       `<td colspan="10">${fmtDate(b.date)}
-        <span class="meta">${b.items.length} ${plural(b.items.length, "meranie", "merania", "meraní")} · ohrev ${fmtDur(last.dur)} h ·
-        max ${fmt(Math.max(...b.items.map(i => isNum(i.t) ? i.t : -Infinity)), 1)} °C</span></td>`;
+        <span class="meta">${t("tbl.blockMeta", {
+          n: b.items.length, mer: plural(b.items.length, "meranie"),
+          d: fmtDur(last.dur),
+          t: fmt(Math.max(...b.items.map(i => isNum(i.t) ? i.t : -Infinity)), 1)
+        })}</span></td>`;
     tb.appendChild(head);
 
     for (const it of b.items){
@@ -683,14 +1083,14 @@ function renderTable(){
         <td class="calc"><b>${fmt(it.t)}</b></td>
         <td><input type="number" step="0.1" inputmode="decimal" data-k="p" value="${r.p ?? ""}"></td>
         <td class="calc">${it.grad === null ? "—" : fmt(it.grad, 3)}</td>
-        <td class="act noprint"><button class="iconbtn" data-del="${r.id}" title="Zmazať riadok">✕</button></td>`;
+        <td class="act noprint"><button class="iconbtn" data-del="${r.id}" title="${t("tbl.delete")}">✕</button></td>`;
       tb.appendChild(tr);
     }
   }
 
   const n = state.rows.length, nb = blocks.length;
-  $("#rowCount").textContent =
-    `${n} ${plural(n, "meranie", "merania", "meraní")} v ${nb} ${plural(nb, "bloku", "blokoch", "blokoch")}`;
+  $("#rowCount").textContent = t("tbl.count",
+    { n, mer: plural(n, "meranie"), b: nb, blok: plural(nb, "blok") });
 }
 
 /* editácia priamo v tabuľke */
@@ -710,7 +1110,7 @@ $("#tbody").addEventListener("click", e => {
   if (!btn) return;
   state.rows = state.rows.filter(r => r.id !== btn.dataset.del);
   commit();
-  toast("Riadok zmazaný");
+  toast(t("t.deleted"));
 });
 
 /* =====================================================================
@@ -746,13 +1146,13 @@ function renderCharts(){
   drawLine($("#chartT"), $("#tipT"), {
     points: items.filter(i => isNum(i.t)).map(i => ({ x: i.dur, y: i.t, row: i })),
     color: "var(--series-temp)", unit: "°C", decimals: 1,
-    xLabel: "Dauer Heizen [min]", yLabel: "°C"
+    xLabel: t("chart.x"), yLabel: "°C"
   });
 
   drawLine($("#chartP"), $("#tipP"), {
     points: items.filter(i => isNum(i.row.p)).map(i => ({ x: i.dur, y: i.row.p, row: i })),
     color: "var(--series-press)", unit: "mbar", decimals: 1,
-    xLabel: "Dauer Heizen [min]", yLabel: "mbar"
+    xLabel: t("chart.x"), yLabel: "mbar"
   });
 }
 
@@ -774,7 +1174,7 @@ function drawLine(host, tip, o){
   const pts = o.points;
 
   if (pts.length === 0){
-    host.innerHTML = `<div class="empty" style="height:220px;display:flex;align-items:center;justify-content:center">Žiadne dáta pre tento blok</div>`;
+    host.innerHTML = `<div class="empty" style="height:220px;display:flex;align-items:center;justify-content:center">${t("chart.empty")}</div>`;
     return;
   }
 
@@ -791,7 +1191,7 @@ function drawLine(host, tip, o){
     `<line x1="${ML}" y1="${SY(t).toFixed(1)}" x2="${W - MR}" y2="${SY(t).toFixed(1)}" stroke="var(--grid)" stroke-width="1"/>`).join("");
 
   const yLab = yTicks.map(t =>
-    `<text x="${ML - 9}" y="${(SY(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">${(+t.toFixed(2)).toLocaleString("sk")}</text>`).join("");
+    `<text x="${ML - 9}" y="${(SY(t) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--text-muted)">${(+t.toFixed(2)).toLocaleString(locale())}</text>`).join("");
 
   const xLab = xTicks.map(t =>
     `<text x="${SX(t).toFixed(1)}" y="${H - MB + 18}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${t}</text>`).join("");
@@ -809,10 +1209,10 @@ function drawLine(host, tip, o){
   const label =
     `<text x="${(flip ? lx - 10 : lx + 10).toFixed(1)}" y="${(ly - 10).toFixed(1)}"
            text-anchor="${flip ? "end" : "start"}" font-size="12.5" font-weight="650"
-           fill="var(--text-primary)">${lastP.y.toFixed(o.decimals).replace(".", ",")} ${o.unit}</text>`;
+           fill="var(--text-primary)">${fmt(lastP.y, o.decimals)} ${o.unit}</text>`;
 
   host.innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.yLabel} v čase">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${t("chart.aria", { y: o.yLabel })}">
       ${grid}
       <line x1="${ML}" y1="${H - MB}" x2="${W - MR}" y2="${H - MB}" stroke="var(--axis)" stroke-width="1"/>
       ${yLab}${xLab}
@@ -840,9 +1240,8 @@ function drawLine(host, tip, o){
     hot.setAttribute("cx", cx);   hot.setAttribute("cy", cy);   hot.setAttribute("opacity", "1");
 
     const cardBox = host.parentElement.getBoundingClientRect();
-    tip.innerHTML =
-      `<b>${p.y.toFixed(o.decimals).replace(".", ",")} ${o.unit}</b><br>` +
-      `${p.row.row.time} · ${fmtDur(p.x)} h ohrevu`;
+    tip.innerHTML = `<b>${fmt(p.y, o.decimals)} ${o.unit}</b><br>` +
+      t("chart.tip", { time: p.row.row.time, d: fmtDur(p.x) });
     tip.style.opacity = "1";
     const tx = ev.clientX - cardBox.left + 14;
     tip.style.left = Math.min(tx, cardBox.width - tip.offsetWidth - 8) + "px";
@@ -1230,24 +1629,22 @@ function setSync(cls, text){
 function updateSyncUI(){
   const path = $("#linkedPath");
   if (!fileHandle){
-    path.textContent = "— žiadny súbor nie je prepojený —";
-    $("#linkBtn").textContent = "Prepojiť súbor…";
+    path.textContent = t("fs.noFile");
+    $("#linkBtn").textContent = t("fs.link");
     $("#unlinkBtn").disabled = true;
-    setSync("", "Súbor nie je prepojený");
+    if (!SRV.on) setSync("", t("pill.notLinked"));
   } else if (permission !== "granted"){
-    path.textContent = fileHandle.name + "  (čaká na povolenie zápisu)";
-    $("#linkBtn").textContent = "Obnoviť prístup";
+    path.textContent = t("fs.waiting", { n: fileHandle.name });
+    $("#linkBtn").textContent = t("fs.relink");
     $("#unlinkBtn").disabled = false;
-    setSync("warn", "Potrebné povolenie");
+    if (!SRV.on) setSync("warn", t("pill.needPerm"));
   } else {
     path.textContent = fileHandle.name;
-    $("#linkBtn").textContent = "Zmeniť súbor…";
+    $("#linkBtn").textContent = t("fs.change");
     $("#unlinkBtn").disabled = false;
-    setSync("ok", "Prepojené: " + fileHandle.name);
+    if (!SRV.on) setSync("ok", t("pill.linked", { n: fileHandle.name }));
   }
-  $("#fsHint").textContent = FS_OK
-    ? ""
-    : "Tento prehliadač priame prepojenie nepodporuje — použi Chrome/Edge alebo náhradnú cestu nižšie.";
+  $("#fsHint").textContent = FS_OK ? "" : t("fs.unsupported");
   $("#linkBtn").disabled = !FS_OK;
 }
 
@@ -1274,7 +1671,7 @@ async function linkFile(){
   }catch(e){
     if (e && e.name === "AbortError") return;
     console.error(e);
-    toast("Prepojenie zlyhalo: " + (e && e.message ? e.message : e));
+    toast(t("t.linkFail", { e: (e && e.message) ? e.message : e }));
   }
 }
 
@@ -1282,7 +1679,7 @@ async function unlinkFile(){
   fileHandle = null; permission = "none";
   await idbSet("handle", null);
   updateSyncUI();
-  toast("Súbor odpojený");
+  toast(t("t.unlinked"));
 }
 
 async function saveToFile(){
@@ -1296,12 +1693,12 @@ async function saveToFile(){
     const w = await fileHandle.createWritable();
     await w.write(blob);
     await w.close();
-    setSync("ok", "Uložené " + new Date().toLocaleTimeString("sk"));
+    setSync("ok", t("pill.saved", { t: new Date().toLocaleTimeString(locale()) }));
     return true;
   }catch(e){
     console.error(e);
-    setSync("err", "Zápis zlyhal");
-    toast("Zápis na sieť zlyhal: " + (e && e.message ? e.message : e));
+    setSync("err", t("pill.writeFail"));
+    toast(t("t.writeFail", { e: (e && e.message) ? e.message : e }));
     return false;
   }
 }
@@ -1319,22 +1716,22 @@ async function saveNow(){
     clearTimeout(srvTimer);
     await srvSave();
     if (!$("#conflictRow").hidden) return;
-    toast("Zapísané na sieťový disk");
+    toast(t("t.wroteNet"));
     return;
   }
   if (fileHandle){
     const ok = await saveToFile();
-    if (ok){ toast("Zapísané do " + fileHandle.name); return; }
+    if (ok){ toast(t("t.wroteTo", { n: fileHandle.name })); return; }
   }
   downloadBlob(buildXlsx(), state.file.name || "Vakuumprotokoll.xlsx");
-  toast("Excel stiahnutý");
+  toast(t("t.downloaded"));
 }
 
 let autoTimer = null;
 function scheduleAutoSave(){
   if (!state.autoSave || !fileHandle) return;
   clearTimeout(autoTimer);
-  setSync("warn", "Ukladá sa…");
+  setSync("warn", t("pill.saving"));
   autoTimer = setTimeout(saveToFile, 900);
 }
 
@@ -1387,7 +1784,7 @@ async function srvLoad(){
 function srvScheduleSave(){
   srvPending = true;
   clearTimeout(srvTimer);
-  setSync("warn", "Ukladá sa…");
+  setSync("warn", t("pill.saving"));
   srvTimer = setTimeout(() => srvSave(), 700);
 }
 
@@ -1405,12 +1802,12 @@ async function srvSave(force){
       const d = await r.json();
       SRV.rev = d.rev;
       showConflict();
-      setSync("warn", "Konflikt so serverom");
+      setSync("warn", t("pill.conflict"));
       return;
     }
     if (r.status === 401){
       SRV.needsToken = true; updateServerUI();
-      setSync("err", "Chýba heslo na zápis");
+      setSync("err", t("pill.needToken"));
       return;
     }
     if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1418,11 +1815,11 @@ async function srvSave(force){
     const d = await r.json();
     SRV.rev = d.rev;
     hideConflict();
-    setSync("ok", "Zapísané " + new Date().toLocaleTimeString("sk"));
+    setSync("ok", t("pill.wrote", { t: new Date().toLocaleTimeString(locale()) }));
     updateServerUI();
   }catch(e){
     console.error(e);
-    setSync("err", "Server neodpovedá — dáta sú zatiaľ uložené v prehliadači");
+    setSync("err", t("pill.srvDownLocal"));
   }finally{
     srvSaving = false;
     if (srvAgain){ srvAgain = false; srvScheduleSave(); }
@@ -1438,18 +1835,16 @@ function updateServerUI(){
   if (!SRV.on) return;
   $("#serverPath").textContent = SRV.path || SRV.xlsx || "—";
   $("#tokenRow").hidden = !SRV.needsToken;
-  $("#serverInfo").textContent = SRV.needsToken
-    ? "Server chce heslo na zápis. Bez neho protokol len čítaš."
-    : "Protokol je spoločný pre všetky zariadenia v sieti. Každá zmena sa hneď zapíše do súboru vyššie.";
+  $("#serverInfo").textContent = t(SRV.needsToken ? "srv.infoToken" : "srv.info");
 }
 
 async function srvPoll(){
   if (!SRV.on || srvSaving || srvPending) return;
   const st = await srvStatus();
-  if (!st){ setSync("err", "Server neodpovedá"); return; }
+  if (!st){ setSync("err", t("pill.srvDown")); return; }
   if (st.rev !== SRV.rev){
     await srvLoad();
-    toast("Načítané zmeny z iného zariadenia");
+    toast(t("t.fromOther"));
   }
 }
 
@@ -1466,8 +1861,10 @@ function fullPath(){
 function exportCsv(){
   const head = ["Datum","Beginn Heizen","Dauer Heizen","Spannung V","Strom A",
                 "Widerstand Ohm","Temperatur C","Enddruck mbar","Gradient K/min"];
-  const lines = [head.join(";")];
-  const dec = v => isNum(v) ? String(v).replace(".", ",") : "";
+  const sep = LANGS[LANG]._csvSep;
+  const lines = [head.join(sep)];
+  const dec = v => !isNum(v) ? ""
+    : (LANGS[LANG]._decComma ? String(v).replace(".", ",") : String(v));
 
   for (const b of computeBlocks()){
     for (const it of b.items){
@@ -1476,7 +1873,7 @@ function exportCsv(){
         dec(it.row.u), dec(it.row.i), dec(it.r === null ? null : +it.r.toFixed(2)),
         dec(it.t === null ? null : +it.t.toFixed(2)), dec(it.row.p),
         dec(it.grad === null ? null : +it.grad.toFixed(3))
-      ].join(";"));
+      ].join(sep));
     }
     lines.push("");
   }
@@ -1487,7 +1884,7 @@ function exportCsv(){
 function exportBat(){
   const name = $("#fileName").value || "Vakuumprotokoll.xlsx";
   const dir  = ($("#uncPath").value || "").replace(/[\\\/]+$/, "");
-  if (!dir){ toast("Najprv doplň sieťovú cestu"); return; }
+  if (!dir){ toast(t("t.needUnc")); return; }
   const bat =
 `@echo off
 rem Skopiruje stiahnuty protokol na sietovy disk.
@@ -1515,13 +1912,13 @@ $("#fileIn").addEventListener("change", async e => {
   if (!f) return;
   try{
     const data = JSON.parse(await f.text());
-    if (!data || !Array.isArray(data.rows)) throw new Error("neplatná záloha");
+    if (!data || !Array.isArray(data.rows)) throw new Error(t("t.badBackup"));
     state = Object.assign(structuredClone(DEFAULT_STATE), data);
     normalise();
     fillSettings();
     commit();
-    toast("Záloha obnovená");
-  }catch(err){ toast("Nepodarilo sa načítať: " + err.message); }
+    toast(t("t.restored"));
+  }catch(err){ toast(t("t.loadFail", { e: err.message })); }
   e.target.value = "";
 });
 
@@ -1583,9 +1980,9 @@ function addRow(){
   const date = $("#inDate").value, time = $("#inTime").value;
   const u = parseFloat($("#inU").value), i = parseFloat($("#inI").value), p = parseFloat($("#inP").value);
 
-  if (!date || !time){ toast("Doplň dátum a čas merania"); return; }
-  if (!isFinite(u) || !isFinite(i)){ toast("Doplň napätie a prúd"); return; }
-  if (i === 0){ toast("Prúd nemôže byť nula"); return; }
+  if (!date || !time){ toast(t("t.needDateTime")); return; }
+  if (!isFinite(u) || !isFinite(i)){ toast(t("t.needUI")); return; }
+  if (i === 0){ toast(t("t.zeroI")); return; }
 
   const blk = targetBlock(date, $("#newBlock").checked);
   state.rows.push({
@@ -1600,7 +1997,7 @@ function addRow(){
 
   commit();
   $("#inTime").focus();
-  toast("Meranie pridané");
+  toast(t("t.added"));
 }
 
 function fillSettings(){
@@ -1618,6 +2015,7 @@ function fillSettings(){
   $("#autoSave").checked = state.autoSave;
   $("#rR").value        = fmt(refR());
   $("#brandSub").textContent = state.meta.objekt;
+  $("#pageTitle").textContent = t("page.title", { o: state.meta.objekt });
 }
 
 function readSettings(){
@@ -1635,6 +2033,7 @@ function readSettings(){
   state.autoSave     = $("#autoSave").checked;
   $("#rR").value     = fmt(refR());
   $("#brandSub").textContent = state.meta.objekt;
+  $("#pageTitle").textContent = t("page.title", { o: state.meta.objekt });
 }
 
 function renderAll(){
@@ -1679,7 +2078,7 @@ $("#jsonBtn").onclick  = exportJson;
 $("#batBtn").onclick   = exportBat;
 $("#importBtn").onclick = () => $("#fileIn").click();
 $("#copyPath").onclick = async () => {
-  try{ await navigator.clipboard.writeText(fullPath()); toast("Cesta skopírovaná"); }
+  try{ await navigator.clipboard.writeText(fullPath()); toast(t("t.pathCopied")); }
   catch(e){ toast(fullPath()); }
 };
 
@@ -1692,15 +2091,18 @@ $("#tokenBtn").onclick = async () => {
     $("#tokenIn").value = "";
     updateServerUI();
     await srvLoad();
-    toast("Heslo prijaté");
+    toast(t("t.tokenOk"));
   } else {
-    toast("Heslo neplatí");
+    toast(t("t.tokenBad"));
   }
 };
 $("#takeServer").onclick = async () => {
-  if (await srvLoad()) toast("Načítaná verzia zo servera");
+  if (await srvLoad()) toast(t("t.fromServer"));
 };
 $("#takeMine").onclick = () => srvSave(true);
+
+for (const btn of $$(".lang"))
+  btn.onclick = () => setLang(btn.dataset.lang, true);
 
 $("#themeBtn").onclick = () => {
   const cur = document.documentElement.dataset.theme;
@@ -1717,6 +2119,10 @@ $("#themeBtn").onclick = () => {
     const th = localStorage.getItem("hv-coil1-theme");
     if (th) document.documentElement.dataset.theme = th;
   }catch(e){}
+
+  let stored = null;
+  try{ stored = localStorage.getItem("hv-coil1-lang"); }catch(e){}
+  setLang(stored || (navigator.language || "sk").slice(0, 2).toLowerCase(), false);
 
   normalise();
   fillSettings();
@@ -1737,10 +2143,10 @@ $("#themeBtn").onclick = () => {
     SRV.needsToken = !!(st.needsToken && !st.tokenOk);
     updateServerUI();
     if (SRV.needsToken){
-      setSync("warn", "Server chce heslo");
+      setSync("warn", t("pill.srvAskToken"));
     } else {
       await srvLoad();
-      setSync("ok", "Server: " + (st.xlsx || "pripojený"));
+      setSync("ok", t("pill.srvOn", { n: st.xlsx || "" }));
     }
     setInterval(srvPoll, 15000);
     return;
