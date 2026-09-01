@@ -1,0 +1,7 @@
+{
+  "dir":   "\\\\NAS\\Protokoly\\Trocknung",
+  "xlsx":  "50514_HV_Module_Coil_1_Vakuumprotokoll.xlsx",
+  "token": "sem-daj-vlastne-heslo",
+  "port":  8080,
+  "host":  "0.0.0.0"
+}

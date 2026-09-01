@@ -94,6 +94,18 @@
   .statuspill.warn .dot{background:var(--warning)}
   .statuspill.err .dot{background:var(--critical)}
 
+  @media (max-width:600px){
+    .top-inner{padding:8px 14px;gap:8px}
+    .brand .t{font-size:14px}
+    .brand .s{display:none}
+    .statuspill{font-size:11.5px;padding:4px 9px}
+    #saveNow{padding:7px 11px;font-size:13px}
+    #themeBtn{display:none}
+    .wrap{padding:0 14px 56px}
+    section{margin:22px 0}
+    .card{padding:14px;border-radius:12px}
+  }
+
   h1{font-size:clamp(24px,3.4vw,34px);line-height:1.15;letter-spacing:-.02em;font-weight:750;margin:32px 0 6px}
   .lede{color:var(--text-secondary);font-size:15px;max-width:70ch;margin:0 0 4px}
   h2{font-size:19px;font-weight:700;letter-spacing:-.01em;margin:0 0 3px}
@@ -219,6 +231,12 @@
   details.help li{margin:5px 0}
   code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
 
+  .banner{
+    display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+    background:color-mix(in srgb, var(--warning) 14%, var(--surface-1));
+    border:1px solid var(--warning);border-radius:10px;padding:10px 13px;margin-top:12px;font-size:13.5px
+  }
+  .banner b{font-weight:650}
   .toast{
     position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(12px);
     background:var(--text-primary);color:var(--page);font-size:13.5px;font-weight:600;
@@ -382,7 +400,34 @@
   <section class="noprint">
     <h2>Excel na sieťovom disku</h2>
     <p class="sub">Prepoj appku priamo so súborom na domácej sieti — pri každej zmene ho prepíše.</p>
-    <div class="card">
+    <div class="card" id="serverCard" hidden>
+      <h3>Server v domácej sieti</h3>
+      <div class="syncrow">
+        <div class="pathbox" id="serverPath">—</div>
+      </div>
+      <p class="hint" id="serverInfo" style="margin:10px 0 0"></p>
+
+      <div id="tokenRow" hidden style="margin-top:12px">
+        <div class="fields c2">
+          <div class="f">
+            <label for="tokenIn">Heslo na zápis</label>
+            <input type="password" id="tokenIn" autocomplete="current-password">
+          </div>
+          <div class="f" style="justify-content:flex-end">
+            <button class="primary" id="tokenBtn">Potvrdiť heslo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="banner" id="conflictRow" hidden>
+        <span>⚠ <b>Medzitým zapísalo iné zariadenie.</b> Ktorá verzia platí?</span>
+        <span class="spacer"></span>
+        <button id="takeServer">Načítať verziu zo servera</button>
+        <button id="takeMine">Prepísať mojou verziou</button>
+      </div>
+    </div>
+
+    <div class="card" id="fsCard">
       <h3>Prepojený súbor</h3>
       <div class="syncrow">
         <div class="pathbox" id="linkedPath">— žiadny súbor nie je prepojený —</div>
@@ -632,11 +677,11 @@ function renderTable(){
         <td>${it.first ? fmtDate(r.date) : ""}</td>
         <td><input type="time" step="60" data-k="time" value="${r.time || ""}"></td>
         <td class="calc"><b>${fmtDur(it.dur)}</b></td>
-        <td><input type="number" step="0.1" data-k="u" value="${r.u ?? ""}"></td>
-        <td><input type="number" step="0.1" data-k="i" value="${r.i ?? ""}"></td>
+        <td><input type="number" step="0.1" inputmode="decimal" data-k="u" value="${r.u ?? ""}"></td>
+        <td><input type="number" step="0.1" inputmode="decimal" data-k="i" value="${r.i ?? ""}"></td>
         <td class="calc">${fmt(it.r)}</td>
         <td class="calc"><b>${fmt(it.t)}</b></td>
-        <td><input type="number" step="0.1" data-k="p" value="${r.p ?? ""}"></td>
+        <td><input type="number" step="0.1" inputmode="decimal" data-k="p" value="${r.p ?? ""}"></td>
         <td class="calc">${it.grad === null ? "—" : fmt(it.grad, 3)}</td>
         <td class="act noprint"><button class="iconbtn" data-del="${r.id}" title="Zmazať riadok">✕</button></td>`;
       tb.appendChild(tr);
@@ -1270,6 +1315,13 @@ function downloadBlob(blob, name){
 }
 
 async function saveNow(){
+  if (SRV.on){
+    clearTimeout(srvTimer);
+    await srvSave();
+    if (!$("#conflictRow").hidden) return;
+    toast("Zapísané na sieťový disk");
+    return;
+  }
   if (fileHandle){
     const ok = await saveToFile();
     if (ok){ toast("Zapísané do " + fileHandle.name); return; }
@@ -1284,6 +1336,121 @@ function scheduleAutoSave(){
   clearTimeout(autoTimer);
   setSync("warn", "Ukladá sa…");
   autoTimer = setTimeout(saveToFile, 900);
+}
+
+/* =====================================================================
+   7b. SERVER V DOMÁCEJ SIETI — zdieľaný protokol pre PC aj mobil
+   ===================================================================== */
+
+const SRV = { on:false, rev:0, token:null, dir:"", xlsx:"", path:"", needsToken:false };
+let srvSaving = false, srvAgain = false, srvPending = false, srvTimer = null;
+
+function srvHeaders(){
+  const h = { "content-type":"application/json" };
+  if (SRV.token) h["x-protokol-token"] = SRV.token;
+  return h;
+}
+
+function blobToBase64(blob){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload  = () => res(String(fr.result).split(",")[1]);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function srvStatus(){
+  try{
+    const r = await fetch("api/status", { headers:srvHeaders(), cache:"no-store" });
+    return r.ok ? await r.json() : null;
+  }catch(e){ return null; }
+}
+
+async function srvLoad(){
+  try{
+    const r = await fetch("api/data", { headers:srvHeaders(), cache:"no-store" });
+    if (r.status === 401){ SRV.needsToken = true; updateServerUI(); return false; }
+    if (!r.ok) return false;
+    const d = await r.json();
+    SRV.rev = d.rev;
+    if (d.state && Array.isArray(d.state.rows)){
+      state = Object.assign(structuredClone(DEFAULT_STATE), d.state);
+      normalise(); persist(); fillSettings(); renderAll();
+    }
+    hideConflict();
+    updateServerUI();
+    return true;
+  }catch(e){ console.error(e); return false; }
+}
+
+function srvScheduleSave(){
+  srvPending = true;
+  clearTimeout(srvTimer);
+  setSync("warn", "Ukladá sa…");
+  srvTimer = setTimeout(() => srvSave(), 700);
+}
+
+async function srvSave(force){
+  if (srvSaving){ srvAgain = true; return; }
+  srvSaving = true; srvPending = false;
+  try{
+    const b64 = await blobToBase64(buildXlsx());
+    const r = await fetch("api/data", {
+      method:"PUT", headers:srvHeaders(),
+      body: JSON.stringify({ rev:SRV.rev, force:!!force, state, xlsx:b64 })
+    });
+
+    if (r.status === 409){
+      const d = await r.json();
+      SRV.rev = d.rev;
+      showConflict();
+      setSync("warn", "Konflikt so serverom");
+      return;
+    }
+    if (r.status === 401){
+      SRV.needsToken = true; updateServerUI();
+      setSync("err", "Chýba heslo na zápis");
+      return;
+    }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+
+    const d = await r.json();
+    SRV.rev = d.rev;
+    hideConflict();
+    setSync("ok", "Zapísané " + new Date().toLocaleTimeString("sk"));
+    updateServerUI();
+  }catch(e){
+    console.error(e);
+    setSync("err", "Server neodpovedá — dáta sú zatiaľ uložené v prehliadači");
+  }finally{
+    srvSaving = false;
+    if (srvAgain){ srvAgain = false; srvScheduleSave(); }
+  }
+}
+
+const showConflict = () => { $("#conflictRow").hidden = false; };
+const hideConflict = () => { $("#conflictRow").hidden = true;  };
+
+function updateServerUI(){
+  $("#serverCard").hidden = !SRV.on;
+  $("#fsCard").hidden = SRV.on;
+  if (!SRV.on) return;
+  $("#serverPath").textContent = SRV.path || SRV.xlsx || "—";
+  $("#tokenRow").hidden = !SRV.needsToken;
+  $("#serverInfo").textContent = SRV.needsToken
+    ? "Server chce heslo na zápis. Bez neho protokol len čítaš."
+    : "Protokol je spoločný pre všetky zariadenia v sieti. Každá zmena sa hneď zapíše do súboru vyššie.";
+}
+
+async function srvPoll(){
+  if (!SRV.on || srvSaving || srvPending) return;
+  const st = await srvStatus();
+  if (!st){ setSync("err", "Server neodpovedá"); return; }
+  if (st.rev !== SRV.rev){
+    await srvLoad();
+    toast("Načítané zmeny z iného zariadenia");
+  }
 }
 
 /* =====================================================================
@@ -1481,7 +1648,7 @@ function commit(){
   normalise();
   persist();
   renderAll();
-  scheduleAutoSave();
+  if (SRV.on) srvScheduleSave(); else scheduleAutoSave();
 }
 
 /* --- väzby --- */
@@ -1516,6 +1683,25 @@ $("#copyPath").onclick = async () => {
   catch(e){ toast(fullPath()); }
 };
 
+$("#tokenBtn").onclick = async () => {
+  SRV.token = $("#tokenIn").value || null;
+  try{ localStorage.setItem("hv-coil1-token", SRV.token || ""); }catch(e){}
+  const st = await srvStatus();
+  if (st && st.tokenOk){
+    SRV.needsToken = false;
+    $("#tokenIn").value = "";
+    updateServerUI();
+    await srvLoad();
+    toast("Heslo prijaté");
+  } else {
+    toast("Heslo neplatí");
+  }
+};
+$("#takeServer").onclick = async () => {
+  if (await srvLoad()) toast("Načítaná verzia zo servera");
+};
+$("#takeMine").onclick = () => srvSave(true);
+
 $("#themeBtn").onclick = () => {
   const cur = document.documentElement.dataset.theme;
   const next = cur === "dark" ? "light" : cur === "light" ? "" : "dark";
@@ -1540,6 +1726,25 @@ $("#themeBtn").onclick = () => {
   $("#inTime").value = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 
   renderAll();
+
+  /* Beží appka cez server v domácej sieti? Potom je protokol spoločný. */
+  try{ SRV.token = localStorage.getItem("hv-coil1-token") || null; }catch(e){}
+
+  const st = await srvStatus();
+  if (st && st.ok){
+    SRV.on = true;
+    SRV.rev = st.rev; SRV.dir = st.dir; SRV.xlsx = st.xlsx; SRV.path = st.path;
+    SRV.needsToken = !!(st.needsToken && !st.tokenOk);
+    updateServerUI();
+    if (SRV.needsToken){
+      setSync("warn", "Server chce heslo");
+    } else {
+      await srvLoad();
+      setSync("ok", "Server: " + (st.xlsx || "pripojený"));
+    }
+    setInterval(srvPoll, 15000);
+    return;
+  }
 
   if (FS_OK){
     try{

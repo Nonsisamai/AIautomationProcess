@@ -39,23 +39,103 @@ meraní vychádza **Widerstand aj Temperatur na 6 desatinných miest identicky**
 - CSV export, JSON záloha, tlačová podoba protokolu, svetlý aj tmavý režim.
 - Dáta sa priebežne ukladajú v prehliadači, takže sa nič nestratí pri zatvorení okna.
 
-## Prepojenie so sieťovým diskom (domáca sieť)
+## Dva režimy — vyber si podľa toho, čo potrebuješ
 
-Appka vie prepísať Excel priamo na sieti — bez sťahovania a kopírovania.
+| | **A. Server v domácej sieti** | **B. Len prehliadač** |
+|---|---|---|
+| Mobil / tablet | ✅ áno, hocijaký | ❌ nie |
+| Zápis na sieťový disk | ✅ v reálnom čase | ✅ ale len Chrome/Edge na PC |
+| Spoločný protokol pre viac zariadení | ✅ áno | ❌ každé má svoje |
+| Treba niečo spustiť | áno, `node server.mjs` | nie |
 
-1. V Prieskumníkovi pripoj sieťový priečinok ako disk:
-   **Tento počítač → Pripojiť sieťovú jednotku**, napr. `\\NAS\Protokoly` ako `Z:`.
-2. V appke klikni **Prepojiť súbor…** a vyber (alebo vytvor) cieľový `.xlsx` na `Z:\…`.
-3. Prehliadač si raz vypýta povolenie na zápis. Od tej chvíle sa súbor na sieti
-   prepisuje automaticky pri každej zmene.
-4. Po zatvorení prehliadača si appka prepojenie pamätá — stačí kliknúť **Obnoviť prístup**.
+> **Prečo to na mobile inak nejde:** prehliadač na telefóne principiálne nemá prístup
+> k súborom na sieťovom disku. *File System Access API* (režim B) existuje len
+> v Chrome a Edge **na počítači**. Preto režim A — appku aj zápis obsluhuje malý
+> server doma a telefón sa naň len pripojí.
 
-> Priame prepojenie používa *File System Access API* — funguje v **Chrome a Edge**.
-> Vo Firefoxe a Safari appka súbor stiahne; v sekcii *Náhradná cesta* si vieš
-> vygenerovať `.bat`, ktorý ho z priečinka `Downloads` prekopíruje na UNC cestu.
+---
 
-Prehliadač z bezpečnostných dôvodov nevie zapisovať na `\\server\zdielanie` zadané
-ako text — preto ten krok s pripojením sieťovej jednotky. Je to jednorazová vec.
+## A. Server v domácej sieti (mobil + zápis v reálnom čase)
+
+Potrebuješ jeden počítač alebo NAS, ktorý beží — ideálne ten, čo je aj tak stále zapnutý.
+Stačí **Node.js 18+**, žiadne `npm install`.
+
+```bash
+# Windows — priamo na UNC cestu, netreba ani mapovať jednotku
+set PROTOKOL_DIR=\\NAS\Protokoly\Trocknung
+set PROTOKOL_TOKEN=zvol-si-heslo
+node server.mjs
+
+# Linux / NAS (Synology, Raspberry Pi…)
+PROTOKOL_DIR=/volume1/protokoly/trocknung PROTOKOL_TOKEN=zvol-si-heslo node server.mjs
+```
+
+Server vypíše adresy, na ktorých počúva:
+
+```
+  Otvor v prehliadači (aj na mobile na tej istej WiFi):
+    http://localhost:8080
+    http://192.168.1.20:8080
+```
+
+Tú druhú adresu zadaj do prehliadača na mobile — musí byť na tej istej WiFi. Hotovo.
+
+**Čo server robí pri každej zmene:**
+
+- zapíše `protokol.json` a `.xlsx` do nastaveného priečinka — cez dočasný súbor
+  a premenovanie, takže pri výpadku prúdu neostane polovičný súbor
+- raz za hodinu odloží snímku protokolu do podpriečinka `historia/`
+- protokol je **spoločný pre všetky zariadenia** — čo zapíšeš na mobile pri reaktore,
+  vidíš o pár sekúnd na počítači v kancelárii
+- ak by dve zariadenia zapísali naraz, appka to zachytí a spýta sa,
+  ktorá verzia platí (neprepíše ticho nič)
+
+Nastavenie sa dá dať aj do súboru — skopíruj `server.config.example.json`
+na `server.config.json` a uprav. Ten súbor je v `.gitignore`, lebo obsahuje heslo.
+
+### Aby to bežalo stále
+
+- **Windows:** Správca úloh → *Vytvoriť úlohu* → spustiť pri prihlásení, program `node`,
+  argument `server.mjs`, *Spustiť, aj keď používateľ nie je prihlásený*.
+- **Linux / NAS:** služba v `systemd`, alebo `pm2 start server.mjs`.
+
+---
+
+## B. Len prehliadač, bez servera (počítač)
+
+Otvor `index.html`, klikni **Prepojiť súbor…** a vyber `.xlsx` na sieťovom disku.
+Prehliadač si raz vypýta povolenie na zápis a odvtedy sa súbor prepisuje pri každej
+zmene. Prepojenie prežije aj zatvorenie prehliadača — stačí **Obnoviť prístup**.
+
+Funguje v **Chrome a Edge**. Sieťový priečinok si najprv pripoj ako jednotku
+(*Tento počítač → Pripojiť sieťovú jednotku*, napr. `\\NAS\Protokoly` ako `Z:`) —
+prehliadač neprijme cestu napísanú ako text.
+
+Vo Firefoxe a Safari appka súbor stiahne; v sekcii *Náhradná cesta* si vieš
+vygenerovať `.bat`, ktorý ho z `Downloads` prekopíruje na UNC cestu.
+
+---
+
+## Bezpečnosť
+
+Protokol obsahuje meno zákazníka a čísla zákaziek, takže:
+
+- **Repozitár drž súkromný.** Appka sa dá používať aj bez GitHub Pages —
+  v režime A ju servíruje tvoj server doma.
+- **Nedávaj to na verejné GitHub Pages** s predvyplnenou hlavičkou a meraniami.
+  Ak by si chcel verejnú stránku, najprv vyprázdni `DEFAULT_STATE` v `index.html`
+  a nepridávaj `data/protokol-doterajsie-merania.json`.
+- **Nastav `PROTOKOL_TOKEN`.** Bez neho môže zapisovať ktokoľvek, kto sa dostane
+  na tvoju WiFi. S ním sa appka raz spýta na heslo a zapamätá si ho.
+- **Neotváraj port do internetu.** Žiadne presmerovanie portov na routeri.
+  Server má počúvať len v domácej sieti. Ak to potrebuješ zvonku, použi VPN
+  do domácej siete (väčšina routerov to vie), nie verejný port.
+- Server nepúšťa von ani jeden bajt — appka nenačítava nič z internetu
+  a odpovede majú `Content-Security-Policy`, ktorá to aj vynucuje.
+- Prístup k `.xlsx` na disku riadia práva na NAS — tam to nechaj na existujúce
+  zdieľanie, appka nič neobchádza.
+- Heslo chodí po domácej sieti nezašifrované (`http://`). V domácej sieti je to
+  primerané; nie je to heslo do ničoho iného, tak ho ani nikde inde nepoužívaj.
 
 ## Doterajšie merania
 
@@ -66,15 +146,6 @@ súbor jednoducho ignoruj.
 
 ## Ako to spustiť
 
-Otvor `index.html` v prehliadači. To je všetko.
-
-Pre prepojenie so sieťovým súborom je lepšie appku otvoriť cez `https://`
-(GitHub Pages) alebo z lokálneho servera — cez `file://` niektoré prehliadače
-prístup k súborom blokujú.
-
-## Ako to zverejniť ako link (GitHub Pages)
-
-1. V repozitári choď do **Settings → Pages**
-2. V časti **Build and deployment** vyber **Deploy from a branch**
-3. Zvoľ vetvu s týmto súborom a priečinok **/ (root)**, ulož
-4. O minútu-dve bude stránka dostupná na `https://<užívateľ>.github.io/<repozitár>/`
+- **S mobilom a zápisom na sieť:** `node server.mjs` — viď režim A vyššie.
+- **Len rýchlo pozrieť:** otvor `index.html` v prehliadači. Počíta a exportuje
+  rovnako, len sa neprepája na sieťový disk (cez `file://` to prehliadače blokujú).

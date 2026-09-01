@@ -1,0 +1,8 @@
+# lokálne dáta a nastavenia — nikdy nepatria do repozitára
+server.config.json
+data-live/
+historia/
+*.xlsx
+!data/*.xlsx
+node_modules/
+.DS_Store
