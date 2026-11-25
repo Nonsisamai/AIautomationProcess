@@ -28,3 +28,8 @@ Otvor `index.html` v prehliadači. To je všetko.
 2. V časti **Build and deployment** vyber **Deploy from a branch**
 3. Zvoľ vetvu s týmto súborom a priečinok **/ (root)**, ulož
 4. O minútu-dve bude stránka dostupná na `https://<užívateľ>.github.io/<repozitár>/`
+
+---
+
+## Zmluvník (MVP)
+Aplikácia na kontrolu zmlúv s AI a overením advokátom je v priečinku [`zmluvnik/`](zmluvnik/README.md).

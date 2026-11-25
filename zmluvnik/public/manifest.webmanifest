@@ -1,0 +1,13 @@
+{
+  "name": "Zmluvník – kontrola zmlúv",
+  "short_name": "Zmluvník",
+  "description": "AI kontrola zmluvy a overenie advokátom",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f5",
+  "theme_color": "#1f4fd1",
+  "lang": "sk",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
