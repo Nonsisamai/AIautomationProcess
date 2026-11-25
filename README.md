@@ -31,5 +31,5 @@ Otvor `index.html` v prehliadači. To je všetko.
 
 ---
 
-## Zmluvník (MVP)
-Aplikácia na kontrolu zmlúv s AI a overením advokátom je v priečinku [`zmluvnik/`](zmluvnik/README.md).
+## Háčik – kontrola zmlúv
+Aplikácia na kontrolu zmlúv s AI a overením advokátom je v priečinku [`hacik/`](hacik/README.md).
