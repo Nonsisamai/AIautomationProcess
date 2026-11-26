@@ -32,6 +32,16 @@ export const features = {
   stripe: () => Boolean(process.env.STRIPE_SECRET_KEY),
   stripeTest: () => (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_"),
   email: () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
+  /** Povinné nastavenia, ktoré chýbajú (len názvy, nikdy hodnoty). */
+  missing: (): string[] => {
+    const m: string[] = [];
+    if (!(process.env.DATABASE_URL || process.env.POSTGRES_URL)) m.push("DATABASE_URL (databáza Neon)");
+    if ((process.env.AUTH_SECRET ?? "").length < 32) m.push("AUTH_SECRET (aspoň 32 náhodných znakov)");
+    if (process.env.NODE_ENV === "production" && (process.env.DATA_ENCRYPTION_KEY ?? "").trim().length < 32) {
+      m.push("DATA_ENCRYPTION_KEY (aspoň 32 náhodných znakov – bezpečne si ho uložte)");
+    }
+    return m;
+  },
 };
 
 export { JURISDICTIONS, USER_ROLES, VERDICTS, BARS, REQUEST_STATUS, euro, dateSk, dayOnly } from "./labels";

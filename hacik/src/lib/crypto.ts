@@ -6,11 +6,16 @@ let cachedKey: Buffer | null = null;
 
 function key(): Buffer {
   if (cachedKey) return cachedKey;
-  const raw = process.env.DATA_ENCRYPTION_KEY;
+  const raw = process.env.DATA_ENCRYPTION_KEY?.trim();
   if (raw) {
     const k = Buffer.from(raw, "base64");
-    if (k.length !== 32) throw new Error("DATA_ENCRYPTION_KEY musí byť 32 bajtov v base64 (openssl rand -base64 32).");
-    cachedKey = k;
+    if (k.length === 32 && /^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+      cachedKey = k; // presne 32 bajtov v base64 (openssl rand -base64 32)
+    } else if (raw.length >= 32) {
+      cachedKey = Buffer.from(hkdfSync("sha256", raw, "hacik", "data-encryption-passphrase", 32)); // dlhá náhodná fráza
+    } else {
+      throw new Error("DATA_ENCRYPTION_KEY musí mať aspoň 32 znakov.");
+    }
   } else {
     if (process.env.NODE_ENV === "production") throw new Error("Chýba DATA_ENCRYPTION_KEY.");
     const secret = process.env.AUTH_SECRET ?? "dev-only-secret";

@@ -20,7 +20,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#0b6b5d", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const dbReady = features.db();
+  const missing = features.missing();
+  const dbReady = missing.length === 0;
   const user = dbReady ? await getUser().catch(() => null) : null;
   return (
     <html lang="sk">
@@ -56,7 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         </header>
         <main>
-          <div className="container">{dbReady ? children : <SetupNotice />}</div>
+          <div className="container">{dbReady ? children : <SetupNotice missing={missing} />}</div>
         </main>
         <footer className="site">
           <div className="container cols">
